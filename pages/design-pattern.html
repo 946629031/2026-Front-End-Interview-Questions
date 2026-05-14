@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设计模式 - 高频考点详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#frequency">← 返回高频考点</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#frequency" class="back-link">← 返回高频考点列表</a>
+    <h1>设计模式</h1>
+    <p class="meta">出现次数: 7 | 趋势: ⬆️ 上升</p>
+  </div>
+
+  <div class="answer-content">
+    
+    <!-- 易记版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 易记版（口诀）</h2>
+      <div class="rhyme-box">
+        <div class="label">口诀</div>
+        <p>单例保唯一，<br>工厂负责造，<br>观察者负责通知，<br>策略消灭 if else。</p>
+      </div>
+    </div>
+
+    <!-- 正式版 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 正式版答案</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">设计模式是对常见代码设计问题的经验总结，用来提升代码的可维护性、扩展性和复用性。</p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">前端常见设计模式：</h3>
+      <ul class="answer-list">
+        <li>单例模式</li>
+        <li>工厂模式</li>
+        <li>观察者模式</li>
+        <li>发布订阅模式</li>
+        <li>策略模式</li>
+        <li>代理模式</li>
+      </ul>
+    </div>
+
+    <!-- 完整深入版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 完整深入版答案</h2>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">1. 单例模式</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">保证一个类只有一个实例。</p>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>class Store {
+  constructor() {
+    if (Store.instance) {
+      return Store.instance
+    }
+
+    Store.instance = this
+  }
+}
+
+const s1 = new Store()
+const s2 = new Store()
+
+console.log(s1 === s2) // true</pre>
+      </div>
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">常见场景：</h3>
+      <ul class="answer-list">
+        <li>全局状态管理</li>
+        <li>弹窗实例</li>
+        <li>全局配置</li>
+      </ul>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">2. 工厂模式</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">把创建对象的逻辑封装起来。</p>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>function createUser(role) {
+  if (role === 'admin') {
+    return {
+      role: 'admin',
+      permissions: ['add', 'delete', 'edit']
+    }
+  }
+
+  return {
+    role: 'user',
+    permissions: ['view']
+  }
+}
+
+const admin = createUser('admin')</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">3. 观察者模式</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">一个对象变化，通知多个观察者。</p>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>class Subject {
+  constructor() {
+    this.observers = []
+  }
+
+  add(observer) {
+    this.observers.push(observer)
+  }
+
+  notify(data) {
+    this.observers.forEach(observer => observer.update(data))
+  }
+}
+
+class Observer {
+  update(data) {
+    console.log('收到通知:', data)
+  }
+}
+
+const subject = new Subject()
+const observer = new Observer()
+
+subject.add(observer)
+subject.notify('数据变化了')</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">4. 策略模式</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">用对象映射替代大量 if else。</p>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>const strategies = {
+  vip(price) {
+    return price * 0.8
+  },
+  normal(price) {
+    return price
+  },
+  newUser(price) {
+    return price * 0.5
+  }
+}
+
+function getPrice(type, price) {
+  return strategies[type](price)
+}
+
+console.log(getPrice('vip', 100)) // 80</pre>
+      </div>
+      
+      <div class="pro-tip">
+        <div class="label">面试高级说法</div>
+        <p>设计模式不是为了套概念，而是为了解决代码扩展问题。比如策略模式可以减少 if else，观察者模式适合状态变化通知，单例模式适合全局唯一实例。</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <p>前端面试题汇总 2026 | 高频考点详解</p>
+</footer>
+
+<script>
+// Particle Background
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 60;
+  const MAX_DIST = 100;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+
+</body>
+</html>

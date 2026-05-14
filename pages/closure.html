@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>闭包 - 高频考点详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#frequency">← 返回高频考点</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#frequency" class="back-link">← 返回高频考点列表</a>
+    <h1>闭包</h1>
+    <p class="meta">出现次数: 14 | 趋势: ➡️ 持平</p>
+  </div>
+
+  <div class="answer-content">
+    
+    <!-- 易记版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 易记版（口诀）</h2>
+      <div class="rhyme-box">
+        <div class="label">口诀</div>
+        <p>函数套函数，<br>内部拿外部，<br>变量不会销毁。</p>
+      </div>
+      
+      <div class="analogy-box">
+        <div class="label">比喻</div>
+        <p>函数背了一个小书包，<br>里面保存外部变量。</p>
+      </div>
+    </div>
+
+    <!-- 正式版 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 正式版答案</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">闭包是指：<span class="highlight">内部函数访问外部函数变量</span></p>
+      
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">即使外部函数已经执行完，变量依然不会被销毁。</p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">本质：</h3>
+      <div class="code-block">
+        <span class="lang-label">概念</span>
+        <pre>函数 + 词法作用域</pre>
+      </div>
+    </div>
+
+    <!-- 完整深入版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 完整深入版答案</h2>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">示例：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>function outer() {
+  let count = 0
+
+  return function () {
+    count++
+    console.log(count)
+  }
+}
+
+const fn = outer()
+
+fn()
+fn()
+fn()</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">输出：</h3>
+      <div class="code-block">
+        <span class="lang-label">Console</span>
+        <pre>1
+2
+3</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">原因：</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">内部函数一直引用 count，导致 count 无法释放。</p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">应用场景：</h3>
+      <ul class="answer-list">
+        <li>数据私有化</li>
+        <li>缓存数据</li>
+        <li>防抖节流</li>
+        <li>柯里化</li>
+      </ul>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">数据私有化：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>function createUser() {
+  let name = '张三'
+
+  return {
+    getName() {
+      return name
+    }
+  }
+}</pre>
+      </div>
+      
+      <div class="pro-tip">
+        <div class="label">面试高级说法</div>
+        <p>闭包本质是函数在创建时形成的词法作用域链。内部函数持有对外部变量的引用，所以变量生命周期被延长。</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <p>前端面试题汇总 2026 | 高频考点详解</p>
+</footer>
+
+<script>
+// Particle Background
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 60;
+  const MAX_DIST = 100;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+
+</body>
+</html>

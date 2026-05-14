@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Worker - 高频考点详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#frequency">← 返回高频考点</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#frequency" class="back-link">← 返回高频考点列表</a>
+    <h1>Web Worker</h1>
+    <p class="meta">出现次数: 8 | 趋势: ⬆️ 上升</p>
+  </div>
+
+  <div class="answer-content">
+    
+    <!-- 易记版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 易记版（口诀）</h2>
+      <div class="rhyme-box">
+        <div class="label">口诀</div>
+        <p>主线程管页面，<br>Worker 干重活。</p>
+      </div>
+      <div class="rhyme-box">
+        <div class="label">注意</div>
+        <p>Worker 能计算，<br>不能操作 DOM。</p>
+      </div>
+    </div>
+
+    <!-- 正式版 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 正式版答案</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">Web Worker 是浏览器提供的多线程能力，可以把耗时任务放到子线程中执行，避免阻塞主线程，提升页面流畅度。</p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">适合场景：</h3>
+      <ul class="answer-list">
+        <li>大量计算</li>
+        <li>图片压缩</li>
+        <li>文件解析</li>
+        <li>大数据处理</li>
+      </ul>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">限制：</h3>
+      <ul class="answer-list">
+        <li>不能直接操作 DOM</li>
+        <li>只能通过 postMessage 通信</li>
+      </ul>
+    </div>
+
+    <!-- 完整深入版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 完整深入版答案</h2>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">主线程代码：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>const worker = new Worker('./worker.js')
+
+worker.postMessage({
+  count: 100000000
+})
+
+worker.onmessage = function (event) {
+  console.log('计算结果:', event.data)
+}</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">worker.js：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>self.onmessage = function (event) {
+  const { count } = event.data
+
+  let sum = 0
+
+  for (let i = 0; i &lt; count; i++) {
+    sum += i
+  }
+
+  self.postMessage(sum)
+}</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">为什么需要 Web Worker？</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">如果在主线程执行：</p>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>let sum = 0
+
+for (let i = 0; i &lt; 100000000; i++) {
+  sum += i
+}</pre>
+      </div>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">页面可能会卡死，因为 JS 主线程被占满，用户点击、滚动、渲染都无法及时响应。</p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">使用 Worker 后：</h3>
+      <ul class="answer-list">
+        <li>主线程继续负责 UI</li>
+        <li>Worker 负责计算</li>
+        <li>计算完成后通知主线程</li>
+      </ul>
+      
+      <div class="pro-tip">
+        <div class="label">面试高级说法</div>
+        <p>Web Worker 适合 CPU 密集型任务。它不能操作 DOM，因为 DOM 属于主线程环境，所以 Worker 和主线程之间只能通过消息机制通信。</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <p>前端面试题汇总 2026 | 高频考点详解</p>
+</footer>
+
+<script>
+// Particle Background
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 60;
+  const MAX_DIST = 100;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+
+</body>
+</html>

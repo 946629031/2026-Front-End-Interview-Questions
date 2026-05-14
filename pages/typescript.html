@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TypeScript - 高频考点详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#frequency">← 返回高频考点</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#frequency" class="back-link">← 返回高频考点列表</a>
+    <h1>TypeScript</h1>
+    <p class="meta">出现次数: 10 | 趋势: ⬆️ 上升</p>
+  </div>
+
+  <div class="answer-content">
+    
+    <!-- 易记版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 易记版（口诀）</h2>
+      <div class="rhyme-box">
+        <div class="label">口诀</div>
+        <p>TS = JS + 类型系统</p>
+      </div>
+    </div>
+
+    <!-- 正式版 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 正式版答案</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">TypeScript 可以：</p>
+      
+      <ul class="answer-list">
+        <li>编译阶段发现错误</li>
+        <li>提高可维护性</li>
+        <li>增强 IDE 提示</li>
+      </ul>
+    </div>
+
+    <!-- 完整深入版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 完整深入版答案</h2>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">定义类型：</h3>
+      <div class="code-block">
+        <span class="lang-label">TypeScript</span>
+        <pre>let name: string = '张三'</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">接口：</h3>
+      <div class="code-block">
+        <span class="lang-label">TypeScript</span>
+        <pre>interface User {
+  name: string
+  age: number
+}</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">泛型：</h3>
+      <div class="code-block">
+        <span class="lang-label">TypeScript</span>
+        <pre>function fn&lt;T&gt;(value: T): T {
+  return value
+}</pre>
+      </div>
+      
+      <div class="pro-tip">
+        <div class="label">面试高级说法</div>
+        <p>TypeScript 最大价值是在大型项目和多人协作中约束数据结构，降低运行时错误。</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <p>前端面试题汇总 2026 | 高频考点详解</p>
+</footer>
+
+<script>
+// Particle Background
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 60;
+  const MAX_DIST = 100;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+
+</body>
+</html>

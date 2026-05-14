@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vue/React响应式原理 - 高频考点详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#frequency">← 返回高频考点</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#frequency" class="back-link">← 返回高频考点列表</a>
+    <h1>Vue / React 响应式原理</h1>
+    <p class="meta">出现次数: 15 | 趋势: ➡️ 持平</p>
+  </div>
+
+  <div class="answer-content">
+    
+    <!-- 易记版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 易记版（口诀）</h2>
+      <div class="rhyme-box">
+        <div class="label">Vue2</div>
+        <p>defineProperty 劫持属性</p>
+      </div>
+      <div class="rhyme-box">
+        <div class="label">Vue3</div>
+        <p>Proxy 代理整个对象</p>
+      </div>
+      <div class="rhyme-box">
+        <div class="label">React</div>
+        <p>状态变化 → 组件重新执行</p>
+      </div>
+      
+      <div class="analogy-box">
+        <div class="label">比喻</div>
+        <p>Vue = 自动感应灯<br>React = 手动按开关刷新</p>
+      </div>
+    </div>
+
+    <!-- 正式版 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 正式版答案</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">Vue 的响应式本质是：<span class="highlight">数据变化 → 自动通知视图更新</span></p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">Vue2 使用：</h3>
+      <div class="code-block">
+        <span class="lang-label">API</span>
+        <pre>Object.defineProperty</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">Vue3 使用：</h3>
+      <div class="code-block">
+        <span class="lang-label">API</span>
+        <pre>Proxy</pre>
+      </div>
+      
+      <p style="color: var(--text-secondary); margin: 1.5rem 0 0.75rem;">React 本质是：<span class="highlight">状态驱动视图</span></p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">通过：</h3>
+      <ul class="answer-list">
+        <li>setState/useState</li>
+      </ul>
+      <p style="color: var(--text-secondary);">触发组件重新执行。</p>
+    </div>
+
+    <!-- 完整深入版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 完整深入版答案</h2>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">Vue2 示例：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>const obj = {
+  name: '张三'
+}
+
+Object.defineProperty(obj, 'name', {
+  get() {
+    console.log('读取')
+    return '张三'
+  },
+  set(value) {
+    console.log('修改:', value)
+  }
+})
+
+obj.name
+obj.name = '李四'</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">Vue2 缺点：</h3>
+      <ul class="answer-list">
+        <li>无法监听新增属性</li>
+        <li>无法监听删除属性</li>
+        <li>数组监听不完整</li>
+      </ul>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">Vue3 使用 Proxy：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>const state = new Proxy(
+  { name: '张三' },
+  {
+    get(target, key) {
+      console.log('读取')
+      return target[key]
+    },
+    set(target, key, value) {
+      console.log('修改')
+      target[key] = value
+      return true
+    }
+  }
+)</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">React 示例：</h3>
+      <div class="code-block">
+        <span class="lang-label">React</span>
+        <pre>function App() {
+  const [count, setCount] = useState(0)
+
+  return (
+    &lt;button onClick={() => setCount(count + 1)}&gt;
+      {count}
+    &lt;/button&gt;
+  )
+}</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">React 执行流程：</h3>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div class="step-content">setState</div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div class="step-content">组件重新执行</div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div class="step-content">生成新 Virtual DOM</div>
+        </div>
+        <div class="step">
+          <span class="step-num">4</span>
+          <div class="step-content">diff 对比</div>
+        </div>
+        <div class="step">
+          <span class="step-num">5</span>
+          <div class="step-content">更新真实 DOM</div>
+        </div>
+      </div>
+      
+      <div class="pro-tip">
+        <div class="label">面试高级说法</div>
+        <p>Vue 更偏向细粒度依赖收集，谁依赖数据就更新谁；React 更偏向组件级重新执行，再通过 diff 减少 DOM 更新。</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <p>前端面试题汇总 2026 | 高频考点详解</p>
+</footer>
+
+<script>
+// Particle Background
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 60;
+  const MAX_DIST = 100;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>跨域/CORS - 高频考点详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#frequency">← 返回高频考点</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#frequency" class="back-link">← 返回高频考点列表</a>
+    <h1>跨域 / CORS</h1>
+    <p class="meta">出现次数: 9 | 趋势: ➡️ 持平</p>
+  </div>
+
+  <div class="answer-content">
+    
+    <!-- 易记版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 易记版（口诀）</h2>
+      <div class="rhyme-box">
+        <div class="label">跨域</div>
+        <p>协议、域名、端口，<br>有一个不同就是跨域。</p>
+      </div>
+      <div class="rhyme-box">
+        <div class="label">CORS</div>
+        <p>服务器点头，<br>浏览器才放行。</p>
+      </div>
+    </div>
+
+    <!-- 正式版 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 正式版答案</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">跨域是浏览器同源策略导致的限制。</p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">同源要求：</h3>
+      <ul class="answer-list">
+        <li>协议相同</li>
+        <li>域名相同</li>
+        <li>端口相同</li>
+      </ul>
+      
+      <p style="color: var(--text-secondary); margin: 1rem 0;">只要有一个不同，就是跨域。</p>
+      
+      <p style="color: var(--text-secondary);">CORS 是解决跨域的常见方式，需要服务端设置响应头：<span class="highlight">Access-Control-Allow-Origin</span></p>
+    </div>
+
+    <!-- 完整深入版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 完整深入版答案</h2>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">例如：</h3>
+      <div class="code-block">
+        <span class="lang-label">URL</span>
+        <pre>http://a.com:80
+https://a.com:80
+
+协议不同，跨域。
+
+http://a.com
+http://b.com
+
+域名不同，跨域。
+
+http://a.com:3000
+http://a.com:8080
+
+端口不同，跨域。</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">服务端设置 CORS：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', 'http://localhost:3000')
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+  next()
+})</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">前端请求：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>fetch('http://localhost:8080/api/user')</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">如果需要携带 cookie：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>fetch('http://localhost:8080/api/user', {
+  credentials: 'include'
+})</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">服务端还要配置：</h3>
+      <div class="code-block">
+        <span class="lang-label">HTTP</span>
+        <pre>Access-Control-Allow-Credentials: true
+Access-Control-Allow-Origin: http://localhost:3000</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">注意：</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">携带 cookie 时，Access-Control-Allow-Origin 不能是 *</p>
+      
+      <div class="pro-tip">
+        <div class="label">面试高级说法</div>
+        <p>跨域不是服务器不能访问，而是浏览器基于安全策略拦截了响应。CORS 的本质是服务器通过响应头告诉浏览器：这个来源可以访问我的资源。</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <p>前端面试题汇总 2026 | 高频考点详解</p>
+</footer>
+
+<script>
+// Particle Background
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 60;
+  const MAX_DIST = 100;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+
+</body>
+</html>

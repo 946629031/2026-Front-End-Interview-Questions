@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>事件循环 / 异步 - 高频考点详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#frequency">← 返回高频考点</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#frequency" class="back-link">← 返回高频考点列表</a>
+    <h1>事件循环 / 异步</h1>
+    <p class="meta">出现次数: 16 | 趋势: ⬆️ 上升</p>
+  </div>
+
+  <div class="answer-content">
+    
+    <!-- 易记版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 易记版（口诀）</h2>
+      <div class="rhyme-box">
+        <div class="label">口诀</div>
+        <p>同步先执行，<br>微任务插队，<br>宏任务最后排队。</p>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">执行顺序：</h3>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div class="step-content">同步代码</div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div class="step-content">微任务（Promise.then）</div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div class="step-content">宏任务（setTimeout）</div>
+        </div>
+      </div>
+      
+      <div class="analogy-box">
+        <div class="label">比喻</div>
+        <p>同步任务 = 正在办业务的人<br>微任务 = VIP插队<br>宏任务 = 普通排队</p>
+      </div>
+    </div>
+
+    <!-- 正式版 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 正式版答案</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">JavaScript 是单线程语言，为了实现异步操作，浏览器提供了 <span class="highlight">Event Loop（事件循环）</span>机制。</p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">执行流程：</h3>
+      <div class="code-block">
+        <span class="lang-label">流程</span>
+        <pre>同步代码
+→ 微任务队列
+→ 宏任务队列
+→ 下一轮循环</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">常见微任务：</h3>
+      <ul class="answer-list">
+        <li>Promise.then</li>
+        <li>queueMicrotask</li>
+        <li>MutationObserver</li>
+      </ul>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">常见宏任务：</h3>
+      <ul class="answer-list">
+        <li>setTimeout</li>
+        <li>setInterval</li>
+        <li>DOM事件</li>
+        <li>Ajax回调</li>
+      </ul>
+      
+      <p style="color: var(--accent-cyan); margin-top: 1rem; font-weight: 600;">微任务优先级高于宏任务。</p>
+    </div>
+
+    <!-- 完整深入版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 完整深入版答案</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">JavaScript 主线程只有一个。</p>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">当代码执行时：</h3>
+      <ul class="answer-list">
+        <li>同步任务进入调用栈</li>
+        <li>异步任务交给浏览器线程处理</li>
+        <li>异步完成后进入任务队列</li>
+        <li>主线程空闲后再执行</li>
+      </ul>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">示例：</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>console.log('1')
+
+setTimeout(() => {
+  console.log('2')
+}, 0)
+
+Promise.resolve().then(() => {
+  console.log('3')
+})
+
+console.log('4')</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">输出：</h3>
+      <div class="code-block">
+        <span class="lang-label">Console</span>
+        <pre>1
+4
+3
+2</pre>
+      </div>
+      
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">执行过程：</h3>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div class="step-content">console.log(1) 同步执行</div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div class="step-content">setTimeout 放入宏任务队列</div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div class="step-content">Promise.then 放入微任务队列</div>
+        </div>
+        <div class="step">
+          <span class="step-num">4</span>
+          <div class="step-content">console.log(4) 同步执行</div>
+        </div>
+        <div class="step">
+          <span class="step-num">5</span>
+          <div class="step-content">清空微任务 → 输出3</div>
+        </div>
+        <div class="step">
+          <span class="step-num">6</span>
+          <div class="step-content">执行宏任务 → 输出2</div>
+        </div>
+      </div>
+      
+      <div class="pro-tip">
+        <div class="label">面试高级说法</div>
+        <p>Event Loop 的核心是：每执行完一个宏任务，都会立即清空当前所有微任务，然后再进入下一轮宏任务执行。</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <p>前端面试题汇总 2026 | 高频考点详解</p>
+</footer>
+
+<script>
+// Particle Background
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 60;
+  const MAX_DIST = 100;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+
+</body>
+</html>
