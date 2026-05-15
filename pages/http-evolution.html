@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP版本演进 - 高频考点详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#knowledge">← 返回知识体系</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#knowledge" class="back-link">← 返回知识体系</a>
+    <h1>HTTP/1 → HTTP/2 → HTTP/3 演进</h1>
+    <p class="meta">网络与通信核心考点 | 面试高频</p>
+  </div>
+
+  <div class="answer-content">
+
+    <!-- 易记版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 易记版（口诀）</h2>
+      <div class="rhyme-box">
+        <div class="label">口诀</div>
+        <p>HTTP/1.0 短连接，每次请求建一次；<br>
+        HTTP/1.1 长连接，Keep-Alive省资源；<br>
+        HTTP/2 多路复用，二进制帧效率翻；<br>
+        HTTP/3 抛弃TCP，QUIC协议新纪元。</p>
+      </div>
+
+      <div class="analogy-box">
+        <div class="label">比喻</div>
+        <p><strong>HTTP/1.0 = 每次都重新排队买票</strong><br>
+        看一场电影买一次票，看完再看下一场又要重新排队<br><br>
+        <strong>HTTP/1.1 = 办了月票</strong><br>
+        一次排队办卡，之后直接进场，但同一时间只能看一场（队头阻塞）<br><br>
+        <strong>HTTP/2 = 多厅影院</strong><br>
+        一张卡多个厅同时看，但出口只有一个（TCP层面仍有阻塞）<br><br>
+        <strong>HTTP/3 = 立交桥+ETC</strong><br>
+        不用等收费站，直接通过，连接迁移不中断</p>
+      </div>
+    </div>
+
+    <!-- 正式版 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 正式版答案</h2>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">HTTP/1.0（1996年）</h3>
+      <ul class="answer-list">
+        <li><strong>短连接：</strong>每个请求都需要建立一个新的TCP连接，请求完成后立即断开</li>
+        <li><strong>无状态：</strong>服务器不保留之前请求的任何信息</li>
+        <li><strong>无Host头：</strong>不支持虚拟主机，一个IP只能对应一个域名</li>
+        <li><strong>无断点续传：</strong>不支持Range请求，下载中断必须从头开始</li>
+        <li><strong>缓存机制简陋：</strong>仅通过 <code>If-Modified-Since</code> 和 <code>Expires</code> 控制</li>
+      </ul>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">HTTP/1.1（1999年）</h3>
+      <ul class="answer-list">
+        <li><strong>持久连接（Keep-Alive）：</strong>一个TCP连接可以发送多个请求</li>
+        <li><strong>管道化（Pipelining）：</strong>支持连续发送请求，但响应必须按顺序返回</li>
+        <li><strong>队头阻塞（HOL Blocking）：</strong>前面的请求未完成，后面的请求被阻塞</li>
+        <li><strong>文本协议：</strong>请求和响应都是纯文本格式，解析效率低</li>
+        <li><strong>无头部压缩：</strong>每次请求都重复发送大量相同的Header</li>
+      </ul>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">HTTP/2（2015年）</h3>
+      <ul class="answer-list">
+        <li><strong>二进制分帧：</strong>将请求和响应拆分为更小的二进制帧，解析效率更高</li>
+        <li><strong>多路复用：</strong>一个TCP连接上可以并行交错发送多个请求和响应</li>
+        <li><strong>头部压缩（HPACK）：</strong>压缩重复的HTTP头部，减少传输体积</li>
+        <li><strong>服务器推送：</strong>服务器可以主动向客户端推送资源</li>
+        <li><strong>流优先级：</strong>可以为不同的流设置优先级</li>
+      </ul>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">HTTP/3（2022年标准化）</h3>
+      <ul class="answer-list">
+        <li><strong>基于QUIC协议：</strong>用UDP替代TCP，彻底解决队头阻塞</li>
+        <li><strong>0-RTT建连：</strong>首次连接后，后续连接几乎零延迟建立</li>
+        <li><strong>连接迁移：</strong>网络切换（WiFi→4G）不断开连接</li>
+        <li><strong>内置加密：</strong>TLS 1.3是协议的一部分，不再可选</li>
+        <li><strong>改进拥塞控制：</strong>更精确的网络状态感知</li>
+      </ul>
+
+      <div class="pro-tip">
+        <div class="label">面试高级说法</div>
+        <p>HTTP/2虽然实现了应用层的多路复用，但底层TCP的队头阻塞仍然存在（一个TCP包丢失会导致所有流等待重传）。HTTP/3用QUIC替代TCP，在传输层实现了真正的无队头阻塞，同时0-RTT建连和连接迁移大幅提升了弱网体验。</p>
+      </div>
+    </div>
+
+    <!-- 完整深入版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 完整深入版答案</h2>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">零、HTTP/1.0 详解（1996年）</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">HTTP/1.0 是第一个广泛使用的HTTP版本，奠定了Web通信的基础，但性能问题明显。</p>
+
+      <h4 style="margin: 1rem 0 0.5rem; color: var(--accent-cyan); font-size: 0.95rem;">核心特点：</h4>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div class="step-content">
+            <strong>短连接模型</strong><br>
+            每个请求/响应都需要完整的 TCP 三次握手 → 数据传输 → 四次挥手<br>
+            一个HTML页面如果有10个资源，就需要建立10个TCP连接
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div class="step-content">
+            <strong>无Host头</strong><br>
+            请求行只包含路径（如 <code>GET /index.html</code>），不包含域名<br>
+            导致一个IP地址只能部署一个网站，无法支持虚拟主机
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div class="step-content">
+            <strong>简陋的缓存</strong><br>
+            仅通过 <code>Pragma: no-cache</code> 和 <code>If-Modified-Since</code> 控制<br>
+            没有Cache-Control、ETag等精细控制机制
+          </div>
+        </div>
+      </div>
+
+      <h4 style="margin: 1rem 0 0.5rem; color: var(--accent-cyan); font-size: 0.95rem;">HTTP/1.0 → HTTP/1.1 关键改进：</h4>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>特性</th>
+            <th>HTTP/1.0</th>
+            <th>HTTP/1.1</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>连接方式</td>
+            <td>短连接（每次新建TCP）</td>
+            <td>长连接（Keep-Alive默认开启）</td>
+          </tr>
+          <tr>
+            <td>Host头</td>
+            <td>不支持</td>
+            <td>必须携带（支持虚拟主机）</td>
+          </tr>
+          <tr>
+            <td>断点续传</td>
+            <td>❌</td>
+            <td>✅ Range / Content-Range</td>
+          </tr>
+          <tr>
+            <td>缓存控制</td>
+            <td>Expires</td>
+            <td>Cache-Control / ETag</td>
+          </tr>
+          <tr>
+            <td>请求方式</td>
+            <td>GET / POST / HEAD</td>
+            <td>新增 PUT / DELETE / OPTIONS / PATCH</td>
+          </tr>
+          <tr>
+            <td>状态码</td>
+            <td>较少</td>
+            <td>新增 100 Continue / 206 Partial 等</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">一、HTTP/1.1 详解（1999年）</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">HTTP/1.1 是目前使用最广泛的版本，核心改进是持久连接。</p>
+
+      <h4 style="margin: 1rem 0 0.5rem; color: var(--accent-cyan); font-size: 0.95rem;">存在的问题：</h4>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div class="step-content">
+            <strong>队头阻塞</strong><br>
+            浏览器同一域名最多6个TCP连接，每个连接上的请求必须排队等待前一个完成
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div class="step-content">
+            <strong>头部冗余</strong><br>
+            每次请求都携带完整的Header（Cookie、User-Agent等），大量重复数据浪费带宽
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div class="step-content">
+            <strong>文本协议效率低</strong><br>
+            纯文本格式解析成本高，无法利用二进制的高效处理
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">二、HTTP/2 详解</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">HTTP/2 主要解决 HTTP/1.1 的性能问题，但并未完全脱离 TCP。</p>
+
+      <h4 style="margin: 1rem 0 0.5rem; color: var(--accent-cyan); font-size: 0.95rem;">核心特性：</h4>
+
+      <div class="code-block">
+        <span class="lang-label">二进制分帧层</span>
+        <pre>HTTP/2 在应用层（HTTP）和传输层（TCP）之间增加了一个二进制分帧层
+
+请求/响应 → 被拆分为多个 FRAME（帧）
+  ├── HEADERS frame（头部帧）
+  ├── DATA frame（数据帧）
+  └── SETTINGS frame（设置帧）
+
+所有帧在同一个TCP连接上交错传输</pre>
+      </div>
+
+      <h4 style="margin: 1rem 0 0.5rem; color: var(--accent-cyan); font-size: 0.95rem;">多路复用原理：</h4>
+      <div class="code-block">
+        <span class="lang-label">Stream 概念</span>
+        <pre>一个TCP连接 = 多个 Stream（逻辑通道）
+
+Stream 1: 请求A ──帧──帧──帧──→ 响应A
+Stream 2:    请求B ──帧──帧──→ 响应B
+Stream 3:       请求C ──帧──→ 响应C
+
+每个Stream有唯一ID，帧通过Stream ID关联到对应的请求/响应</pre>
+      </div>
+
+      <h4 style="margin: 1rem 0 0.5rem; color: var(--accent-cyan); font-size: 0.95rem;">HTTP/2 的局限（TCP层面的队头阻塞）：</h4>
+      <div class="analogy-box">
+        <div class="label">关键理解</div>
+        <p>HTTP/2解决了应用层的队头阻塞，但TCP层面的队头阻塞仍然存在。<br>
+        当一个TCP包丢失时，所有Stream的数据都必须等待重传完成，即使其他Stream的数据已经到达。</p>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">三、HTTP/3 详解</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">HTTP/3 是一次底层革命，用 QUIC（基于UDP）完全替代了 TCP。</p>
+
+      <h4 style="margin: 1rem 0 0.5rem; color: var(--accent-cyan); font-size: 0.95rem;">QUIC 协议核心优势：</h4>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div class="step-content">
+            <strong>0-RTT / 1-RTT 建连</strong><br>
+            首次连接需要1-RTT（包含TLS握手），重连时可以0-RTT直接发送数据<br>
+            对比：TCP+TLS1.2需要2-3个RTT
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div class="step-content">
+            <strong>无队头阻塞</strong><br>
+            QUIC在UDP之上实现了独立的流控制，一个包丢失只影响对应的Stream，其他Stream不受影响
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div class="step-content">
+            <strong>连接迁移</strong><br>
+            QUIC使用Connection ID（而非四元组）标识连接，网络切换不断开<br>
+            场景：手机从WiFi切换到4G，TCP连接会断开，QUIC连接保持
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">4</span>
+          <div class="step-content">
+            <strong>内置TLS 1.3加密</strong><br>
+            加密不再是可选项，所有HTTP/3连接都是加密的
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">五、四个版本对比总结</h3>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>特性</th>
+            <th>HTTP/1.0</th>
+            <th>HTTP/1.1</th>
+            <th>HTTP/2</th>
+            <th>HTTP/3</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>发布年份</td>
+            <td>1996</td>
+            <td>1999</td>
+            <td>2015</td>
+            <td>2022</td>
+          </tr>
+          <tr>
+            <td>传输层</td>
+            <td>TCP</td>
+            <td>TCP</td>
+            <td>TCP</td>
+            <td>QUIC (UDP)</td>
+          </tr>
+          <tr>
+            <td>连接方式</td>
+            <td>短连接</td>
+            <td>长连接</td>
+            <td>长连接</td>
+            <td>长连接</td>
+          </tr>
+          <tr>
+            <td>数据格式</td>
+            <td>文本</td>
+            <td>文本</td>
+            <td>二进制帧</td>
+            <td>二进制帧</td>
+          </tr>
+          <tr>
+            <td>多路复用</td>
+            <td>❌</td>
+            <td>❌</td>
+            <td>✅（应用层）</td>
+            <td>✅（传输层）</td>
+          </tr>
+          <tr>
+            <td>队头阻塞</td>
+            <td>连接级</td>
+            <td>应用层+TCP层</td>
+            <td>TCP层仍存在</td>
+            <td>✅ 完全解决</td>
+          </tr>
+          <tr>
+            <td>头部压缩</td>
+            <td>❌</td>
+            <td>❌</td>
+            <td>✅ HPACK</td>
+            <td>✅ QPACK</td>
+          </tr>
+          <tr>
+            <td>服务器推送</td>
+            <td>❌</td>
+            <td>❌</td>
+            <td>✅</td>
+            <td>✅</td>
+          </tr>
+          <tr>
+            <td>Host头</td>
+            <td>❌</td>
+            <td>✅</td>
+            <td>✅</td>
+            <td>✅</td>
+          </tr>
+          <tr>
+            <td>断点续传</td>
+            <td>❌</td>
+            <td>✅ Range</td>
+            <td>✅</td>
+            <td>✅</td>
+          </tr>
+          <tr>
+            <td>建连耗时</td>
+            <td>2-3 RTT</td>
+            <td>2-3 RTT</td>
+            <td>2-3 RTT</td>
+            <td>0-1 RTT</td>
+          </tr>
+          <tr>
+            <td>连接迁移</td>
+            <td>❌</td>
+            <td>❌</td>
+            <td>❌</td>
+            <td>✅</td>
+          </tr>
+          <tr>
+            <td>加密</td>
+            <td>❌</td>
+            <td>可选</td>
+            <td>推荐</td>
+            <td>强制（TLS 1.3）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">五、前端开发者需要关注的点</h3>
+      <ul class="answer-list">
+        <li><strong>域名分片已过时：</strong>HTTP/2的多路复用使得域名分片反而降低性能（减少TCP连接数更优）</li>
+        <li><strong>资源合并需重新评估：</strong>HTTP/2下小文件并行传输更高效，但也不宜过度拆分（头部开销）</li>
+        <li><strong>HTTP/3 兼容性：</strong>主流浏览器已支持，但需要服务器（Nginx/Caddy）和CDN配合开启</li>
+        <li><strong>性能监控：</strong>使用 Performance API 和 Resource Timing 监控各版本下的加载表现</li>
+      </ul>
+
+      <div class="pro-tip">
+        <div class="label">面试高级说法</div>
+        <p>HTTP版本演进的核心主线是<strong>解决队头阻塞和提升传输效率</strong>。HTTP/1.0采用短连接，每次请求都要重新建连，开销巨大；HTTP/1.1通过Keep-Alive持久连接解决了重复建连的问题，但应用层队头阻塞依然存在；HTTP/2通过二进制分帧和多路复用解决了应用层问题，但TCP层的队头阻塞依然存在；HTTP/3用QUIC替代TCP，在传输层实现了真正的无队头阻塞，同时0-RTT建连和连接迁移解决了弱网场景下的体验问题。作为前端开发者，需要理解这些演进对资源加载策略的影响，比如HTTP/2下不再需要域名分片，HTTP/3下弱网加载性能会有显著提升。</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <p>前端面试题汇总 2026 | 高频考点详解</p>
+</footer>
+
+<script>
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 60;
+  const MAX_DIST = 100;
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+  for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+
+</body>
+</html>

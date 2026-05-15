@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人知识图谱</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 知识图谱专用样式 */
+    .graph-container {
+      position: relative;
+      min-height: 600px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.9) 100%);
+      border-radius: 16px;
+      padding: 2rem;
+      margin: 1rem 0;
+      overflow: hidden;
+    }
+
+    .graph-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .graph-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* 知识节点样式 */
+    .knowledge-node {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 50px;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      margin: 0.5rem;
+    }
+
+    .knowledge-node:hover {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.3) 0%, rgba(139, 92, 246, 0.3) 100%);
+      border-color: rgba(56, 189, 248, 0.6);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.2);
+    }
+
+    .knowledge-node.active {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.3) 0%, rgba(139, 92, 246, 0.3) 100%);
+      border-color: rgba(236, 72, 153, 0.6);
+    }
+
+    .knowledge-node .node-icon {
+      font-size: 1.1rem;
+    }
+
+    /* 知识详情卡片 */
+    .knowledge-detail {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-top: 1.5rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .knowledge-detail h4 {
+      color: #38bdf8;
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .knowledge-detail ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .knowledge-detail li {
+      padding: 0.5rem 0;
+      padding-left: 1.5rem;
+      position: relative;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .knowledge-detail li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: #38bdf8;
+    }
+
+    .knowledge-detail code {
+      background: rgba(56, 189, 248, 0.1);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      color: #38bdf8;
+      font-family: 'Consolas', monospace;
+      font-size: 0.85rem;
+    }
+
+    /* 代码块样式 */
+    .code-block {
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 1rem 0;
+      overflow-x: auto;
+    }
+
+    .code-block pre {
+      margin: 0;
+      color: #e2e8f0;
+      font-family: 'Consolas', monospace;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .code-block .keyword {
+      color: #c678dd;
+    }
+
+    .code-block .string {
+      color: #98c379;
+    }
+
+    .code-block .comment {
+      color: #5c6370;
+      font-style: italic;
+    }
+
+    .code-block .function {
+      color: #61afef;
+    }
+
+    .code-block .type {
+      color: #e5c07b;
+    }
+
+    /* 进度指示器 */
+    .progress-ring {
+      width: 60px;
+      height: 60px;
+      position: relative;
+    }
+
+    .progress-ring svg {
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring circle {
+      fill: none;
+      stroke-width: 4;
+    }
+
+    .progress-ring .bg {
+      stroke: rgba(255, 255, 255, 0.1);
+    }
+
+    .progress-ring .progress {
+      stroke: url(#gradient);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s ease;
+    }
+
+    /* 标签云 */
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 1rem;
+    }
+
+    .tag-cloud .tag {
+      padding: 0.4rem 0.8rem;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 20px;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      transition: all 0.3s ease;
+    }
+
+    .tag-cloud .tag:hover {
+      background: rgba(56, 189, 248, 0.2);
+      color: #e2e8f0;
+      transform: scale(1.05);
+    }
+
+    .tag-cloud .tag.hot {
+      background: rgba(236, 72, 153, 0.15);
+      border-color: rgba(236, 72, 153, 0.3);
+      color: #ec4899;
+    }
+
+    /* 时间线 */
+    .timeline {
+      position: relative;
+      padding-left: 2rem;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg, #38bdf8 0%, #8b5cf6 100%);
+    }
+
+    .timeline-item {
+      position: relative;
+      padding-bottom: 1.5rem;
+    }
+
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -2rem;
+      top: 0.25rem;
+      width: 10px;
+      height: 10px;
+      background: #38bdf8;
+      border-radius: 50%;
+      transform: translateX(-4px);
+    }
+
+    .timeline-item.completed::before {
+      background: #10b981;
+    }
+
+    .timeline-item.current::before {
+      background: #ec4899;
+      box-shadow: 0 0 10px rgba(236, 72, 153, 0.5);
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 768px) {
+      .graph-container {
+        padding: 1rem;
+      }
+
+      .knowledge-node {
+        padding: 0.5rem 1rem;
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Particle Background -->
+  <canvas id="particles-canvas"></canvas>
+
+  <!-- Navigation -->
+  <nav class="nav" id="nav">
+    <div class="nav-inner">
+      <div class="nav-logo">🧠 个人知识图谱</div>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#overview">📊 概览</a></li>
+        <li><a href="#graphql">🔷 GraphQL</a></li>
+        <li><a href="#roadmap">🗺️ 学习路线</a></li>
+        <li><a href="#progress">📈 进度追踪</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="pulse"></span>
+        持续构建中 · 2026-05-15
+      </div>
+      <h1>
+        <span class="gradient-text">个人知识图谱</span><br>系统化学习与成长
+      </h1>
+      <p class="hero-desc">
+        构建个人技术知识体系，记录学习历程，追踪技能成长。从 GraphQL 开始，逐步扩展全栈技术栈。
+      </p>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-value">1</div>
+          <div class="stat-label">技术领域</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">11</div>
+          <div class="stat-label">知识节点</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">3</div>
+          <div class="stat-label">掌握程度</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">∞</div>
+          <div class="stat-label">持续更新</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-scroll">
+      向下滚动探索
+      <span class="arrow"></span>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="main">
+
+    <!-- Overview Section -->
+    <section class="section" id="overview">
+      <div class="section-header">
+        <div class="section-icon">📊</div>
+        <div>
+          <h2 class="section-title">知识领域概览</h2>
+          <p class="section-subtitle">当前已收录的技术领域与知识点</p>
+        </div>
+      </div>
+
+      <div class="graph-container">
+        <canvas class="graph-canvas" id="graphCanvas"></canvas>
+        <div class="graph-content">
+          <div style="text-align: center; margin-bottom: 2rem;">
+            <h3 style="color: #38bdf8; margin-bottom: 1rem;">🔷 GraphQL 知识体系</h3>
+            <p style="color: #94a3b8;">一种用于 API 的查询语言，提供完整的数据描述，让客户端能够精确获取所需数据</p>
+          </div>
+
+          <div style="text-align: center;">
+            <span class="knowledge-node active" onclick="showDetail('graphql-basics')">
+              <span class="node-icon">📘</span> 基础概念
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-history')">
+              <span class="node-icon">📜</span> 历史背景
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-comparison')">
+              <span class="node-icon">⚔️</span> 竞品对比
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-schema')">
+              <span class="node-icon">📐</span> Schema 定义
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-query')">
+              <span class="node-icon">🔍</span> 查询操作
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-mutation')">
+              <span class="node-icon">✏️</span> 变更操作
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-subscription')">
+              <span class="node-icon">📡</span> 订阅机制
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-resolver')">
+              <span class="node-icon">⚙️</span> Resolver 解析
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-client')">
+              <span class="node-icon">💻</span> 客户端集成
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-usage')">
+              <span class="node-icon">🚀</span> 调用方式示例
+            </span>
+            <span class="knowledge-node" onclick="showDetail('graphql-server')">
+              <span class="node-icon">🖥️</span> 服务端搭建
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GraphQL Detail Section -->
+    <section class="section" id="graphql" style="opacity: 1;">
+      <div class="section-header">
+        <div class="section-icon">🔷</div>
+        <div>
+          <h2 class="section-title">GraphQL 深度解析</h2>
+          <p class="section-subtitle">从入门到精通的完整知识图谱</p>
+        </div>
+      </div>
+
+      <!-- 基础概念 -->
+      <div class="knowledge-detail" id="detail-graphql-basics">
+        <h4><span>📘</span> 基础概念</h4>
+        <ul>
+          <li><strong>什么是 GraphQL</strong>：Facebook 2012年开发，2015年开源的 API 查询语言</li>
+          <li><strong>与 REST 的区别</strong>：单一端点、精确获取、强类型系统、自省能力</li>
+          <li><strong>核心优势</strong>：减少请求次数、避免过度获取、前后端解耦、快速迭代</li>
+          <li><strong>适用场景</strong>：移动应用、复杂数据关系、快速迭代的项目、微服务架构</li>
+        </ul>
+        <div class="code-block">
+          <pre><span class="comment"># GraphQL 查询示例</span>
+<span class="keyword">query</span> <span class="function">GetUser</span>(<span class="variable">$id</span>: ID!) {
+  <span class="function">user</span>(id: <span class="variable">$id</span>) {
+    id
+    name
+    email
+    posts {
+      title
+      createdAt
+    }
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- 历史背景与问题解决 -->
+      <div class="knowledge-detail" id="detail-graphql-history">
+        <h4><span>📜</span> 历史背景与问题解决</h4>
+
+        <h5 style="color: #38bdf8; margin: 1rem 0 0.5rem; font-size: 0.95rem;">🕐 发展时间线</h5>
+        <ul>
+          <li><strong>2012年</strong>：Facebook 内部开始开发 GraphQL，解决移动端 API 痛点</li>
+          <li><strong>2015年</strong>：Facebook 正式开源 GraphQL，引起社区广泛关注</li>
+          <li><strong>2018年</strong>：GraphQL 基金会成立，由 Linux 基金会托管，进入成熟期</li>
+          <li><strong>至今</strong>：GitHub、Shopify、Twitter、Airbnb 等大厂广泛采用</li>
+        </ul>
+
+        <h5 style="color: #38bdf8; margin: 1.5rem 0 0.5rem; font-size: 0.95rem;">❓ 为什么需要 GraphQL？</h5>
+        <ul>
+          <li><strong>移动网络限制</strong>：Facebook 移动应用需要高效的数据传输，REST API 无法满足</li>
+          <li><strong>数据需求复杂</strong>：News Feed 等功能需要关联多个数据源，REST 需要多次请求</li>
+          <li><strong>前后端协作成本高</strong>：每次需求变更都需要后端修改 API，迭代效率低</li>
+          <li><strong>过度获取/获取不足</strong>：REST API 返回固定数据结构，无法精确匹配需求</li>
+        </ul>
+
+        <h5 style="color: #38bdf8; margin: 1.5rem 0 0.5rem; font-size: 0.95rem;">✅ GraphQL 解决的核心问题</h5>
+        <ul>
+          <li><strong>过度获取（Over-fetching）</strong>：REST 返回不需要的字段，浪费带宽</li>
+          <li><strong>获取不足（Under-fetching）</strong>：REST 需要多次请求才能获取完整数据</li>
+          <li><strong>接口维护成本</strong>：多个版本的 API 导致维护困难</li>
+          <li><strong>文档同步问题</strong>：API 文档与实际实现容易脱节</li>
+          <li><strong>多端适配困难</strong>：Web、iOS、Android 需求不同，难以统一</li>
+        </ul>
+
+        <div class="code-block">
+          <pre><span class="comment"># REST API 问题示例：获取用户及其文章需要多次请求</span>
+<span class="comment"># 请求1: GET /users/1          → 返回用户所有字段（过度获取）</span>
+<span class="comment"># 请求2: GET /users/1/posts    → 返回用户文章（获取不足，需要额外请求）</span>
+
+<span class="comment"># GraphQL 解决方案：一次请求精确获取</span>
+<span class="keyword">query</span> {
+  <span class="function">user</span>(id: <span class="string">"1"</span>) {
+    name        <span class="comment"># 只获取需要的字段</span>
+    email
+    posts {
+      title
+    }
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- 与竞争对手对比 -->
+      <div class="knowledge-detail" id="detail-graphql-comparison">
+        <h4><span>⚔️</span> 与竞争对手对比</h4>
+
+        <h5 style="color: #38bdf8; margin: 1rem 0 0.5rem; font-size: 0.95rem;">📊 三大 API 规范对比表</h5>
+
+        <div style="overflow-x: auto; margin: 1rem 0;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+            <thead>
+              <tr style="background: rgba(56, 189, 248, 0.1);">
+                <th
+                  style="padding: 0.75rem; text-align: left; border-bottom: 1px solid rgba(56, 189, 248, 0.3); color: #e2e8f0;">
+                  特性</th>
+                <th
+                  style="padding: 0.75rem; text-align: center; border-bottom: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8;">
+                  GraphQL</th>
+                <th
+                  style="padding: 0.75rem; text-align: center; border-bottom: 1px solid rgba(56, 189, 248, 0.3); color: #10b981;">
+                  REST</th>
+                <th
+                  style="padding: 0.75rem; text-align: center; border-bottom: 1px solid rgba(56, 189, 248, 0.3); color: #f59e0b;">
+                  gRPC</th>
+              </tr>
+            </thead>
+            <tbody style="color: #94a3b8;">
+              <tr>
+                <td style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05);">性能</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⭐⭐⭐</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⭐⭐</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⭐⭐⭐⭐⭐</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05);">灵活性</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⭐⭐⭐⭐⭐</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⭐⭐</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⭐⭐⭐</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05);">学习成本</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⭐⭐⭐</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⭐⭐⭐⭐⭐</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⭐⭐</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05);">浏览器支持</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ✅ 优秀</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ✅ 优秀</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⚠️ 有限</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05);">缓存机制</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⚠️ 复杂</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ✅ HTTP原生</td>
+                <td
+                  style="padding: 0.5rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center;">
+                  ⚠️ 需自行实现</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.5rem 0.75rem;">数据格式</td>
+                <td style="padding: 0.5rem 0.75rem; text-align: center;">JSON</td>
+                <td style="padding: 0.5rem 0.75rem; text-align: center;">JSON/XML等</td>
+                <td style="padding: 0.5rem 0.75rem; text-align: center;">Protobuf(二进制)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h5 style="color: #38bdf8; margin: 1.5rem 0 0.5rem; font-size: 0.95rem;">✅ GraphQL 优势</h5>
+        <ul>
+          <li><strong>精确数据获取</strong>：客户端按需请求，避免过度获取和获取不足</li>
+          <li><strong>单一端点</strong>：所有请求发送到同一个 URL，简化网络配置</li>
+          <li><strong>强类型系统</strong>：Schema 定义清晰，支持自动生成文档和类型检查</li>
+          <li><strong>实时更新</strong>：Subscription 支持实时数据推送</li>
+          <li><strong>自省能力</strong>：可查询 Schema 结构，支持工具自动生成</li>
+          <li><strong>减少请求次数</strong>：一次查询可获取多个关联资源</li>
+        </ul>
+
+        <h5 style="color: #ec4899; margin: 1.5rem 0 0.5rem; font-size: 0.95rem;">❌ GraphQL 劣势</h5>
+        <ul>
+          <li><strong>学习曲线</strong>：需要学习新的查询语言和类型系统</li>
+          <li><strong>缓存复杂</strong>：传统 HTTP 缓存难以直接应用，需要额外策略</li>
+          <li><strong>性能隐患</strong>：复杂查询可能导致 N+1 问题，需要 DataLoader 优化</li>
+          <li><strong>安全风险</strong>：深度查询可能造成 DoS 攻击，需要限制查询复杂度</li>
+          <li><strong>后端复杂度</strong>：Resolver 实现可能变得复杂，尤其是嵌套查询</li>
+        </ul>
+
+        <h5 style="color: #10b981; margin: 1.5rem 0 0.5rem; font-size: 0.95rem;">🎯 最佳使用场景</h5>
+        <ul>
+          <li><strong>GraphQL</strong>：客户端需求多变、复杂数据关系、移动应用、快速迭代项目</li>
+          <li><strong>REST</strong>：公共 API、简单 CRUD、需要强缓存、团队熟悉 HTTP</li>
+          <li><strong>gRPC</strong>：内部微服务通信、高性能场景、实时流式数据、多语言环境</li>
+        </ul>
+
+        <div
+          style="background: rgba(16, 185, 129, 0.1); border-left: 3px solid #10b981; padding: 1rem; margin-top: 1rem; border-radius: 0 8px 8px 0;">
+          <strong style="color: #10b981;">💡 选型建议</strong>：实际项目中可以混合使用。例如，对外公共 API 使用 REST，内部微服务使用 gRPC，复杂查询场景使用
+          GraphQL。
+        </div>
+      </div>
+
+      <!-- Schema 定义 -->
+      <div class="knowledge-detail" id="detail-graphql-schema">
+        <h4><span>📐</span> Schema 定义</h4>
+        <ul>
+          <li><strong>Schema</strong>：GraphQL API 的核心，定义数据结构和操作</li>
+          <li><strong>类型系统</strong>：Scalar（标量）、Object（对象）、Enum（枚举）、Interface（接口）、Union（联合）</li>
+          <li><strong>标量类型</strong>：Int、Float、String、Boolean、ID，以及自定义标量（Date、JSON等）</li>
+          <li><strong>类型修饰符</strong>：<code>!</code> 表示非空，<code>[Type]</code> 表示列表</li>
+        </ul>
+        <div class="code-block">
+          <pre><span class="keyword">type</span> <span class="type">User</span> {
+  id: ID!
+  name: String!
+  email: String!
+  age: Int
+  posts: [Post!]!
+  createdAt: <span class="type">DateTime</span>!
+}
+
+<span class="keyword">type</span> <span class="type">Post</span> {
+  id: ID!
+  title: String!
+  content: String!
+  author: User!
+  published: Boolean!
+}
+
+<span class="keyword">type</span> <span class="type">Query</span> {
+  user(id: ID!): User
+  users: [User!]!
+  posts: [Post!]!
+}</pre>
+        </div>
+      </div>
+
+      <!-- 查询操作 -->
+      <div class="knowledge-detail" id="detail-graphql-query">
+        <h4><span>🔍</span> 查询操作</h4>
+        <ul>
+          <li><strong>Query</strong>：获取数据的只读操作</li>
+          <li><strong>字段选择</strong>：精确指定需要的字段，避免过度获取</li>
+          <li><strong>参数传递</strong>：支持内联参数和变量</li>
+          <li><strong>别名</strong>：使用别名解决字段冲突</li>
+          <li><strong>片段（Fragments）</strong>：复用字段集合</li>
+        </ul>
+        <div class="code-block">
+          <pre><span class="comment"># 带变量的查询</span>
+<span class="keyword">query</span> <span class="function">GetUserWithPosts</span>(<span class="variable">$userId</span>: ID!, <span class="variable">$limit</span>: Int = 10) {
+  user: <span class="function">getUser</span>(id: <span class="variable">$userId</span>) {
+    ...UserFields
+    posts(limit: <span class="variable">$limit</span>) {
+      title
+      content
+    }
+  }
+}
+
+<span class="keyword">fragment</span> UserFields <span class="keyword">on</span> User {
+  id
+  name
+  email
+}</pre>
+        </div>
+      </div>
+
+      <!-- 变更操作 -->
+      <div class="knowledge-detail" id="detail-graphql-mutation">
+        <h4><span>✏️</span> 变更操作</h4>
+        <ul>
+          <li><strong>Mutation</strong>：修改服务器数据的操作（增删改）</li>
+          <li><strong>创建</strong>：使用 <code>create</code> 或 <code>add</code> 前缀</li>
+          <li><strong>更新</strong>：使用 <code>update</code> 或 <code>edit</code> 前缀</li>
+          <li><strong>删除</strong>：使用 <code>delete</code> 或 <code>remove</code> 前缀</li>
+          <li><strong>输入类型</strong>：使用 <code>input</code> 关键字定义复杂参数</li>
+        </ul>
+        <div class="code-block">
+          <pre><span class="keyword">type</span> <span class="type">Mutation</span> {
+  createUser(input: CreateUserInput!): User!
+  updateUser(id: ID!, input: UpdateUserInput!): User!
+  deleteUser(id: ID!): Boolean!
+}
+
+<span class="keyword">input</span> CreateUserInput {
+  name: String!
+  email: String!
+  password: String!
+}
+
+<span class="comment"># 客户端调用</span>
+<span class="keyword">mutation</span> <span class="function">CreateNewUser</span>(<span class="variable">$input</span>: CreateUserInput!) {
+  <span class="function">createUser</span>(input: <span class="variable">$input</span>) {
+    id
+    name
+    email
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- 订阅机制 -->
+      <div class="knowledge-detail" id="detail-graphql-subscription">
+        <h4><span>📡</span> 订阅机制</h4>
+        <ul>
+          <li><strong>Subscription</strong>：实时数据推送，基于 WebSocket</li>
+          <li><strong>使用场景</strong>：实时通知、聊天应用、实时数据更新</li>
+          <li><strong>实现方式</strong>：通常使用 WebSocket 或 SSE</li>
+          <li><strong>过滤器</strong>：根据条件过滤订阅事件</li>
+        </ul>
+        <div class="code-block">
+          <pre><span class="keyword">type</span> <span class="type">Subscription</span> {
+  messageAdded(channelId: ID!): Message!
+  userOnline: User!
+  postUpdated(id: ID!): Post!
+}
+
+<span class="comment"># 客户端订阅</span>
+<span class="keyword">subscription</span> <span class="function">OnMessageAdded</span>(<span class="variable">$channelId</span>: ID!) {
+  <span class="function">messageAdded</span>(channelId: <span class="variable">$channelId</span>) {
+    id
+    content
+    sender {
+      name
+    }
+    createdAt
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- Resolver 解析 -->
+      <div class="knowledge-detail" id="detail-graphql-resolver">
+        <h4><span>⚙️</span> Resolver 解析</h4>
+        <ul>
+          <li><strong>Resolver</strong>：解析 GraphQL 查询的函数，返回对应字段的数据</li>
+          <li><strong>父对象</strong>：通过 <code>parent</code> 参数访问上级解析结果</li>
+          <li><strong>上下文</strong>：<code>context</code> 共享认证信息、数据库连接等</li>
+          <li><strong>参数</strong>：<code>args</code> 接收查询参数</li>
+          <li><strong>N+1 问题</strong>：使用 DataLoader 批量加载优化</li>
+        </ul>
+        <div class="code-block">
+          <pre><span class="keyword">const</span> resolvers = {
+  Query: {
+    <span class="function">user</span>: <span class="keyword">async</span> (_, { id }, { db }) => {
+      <span class="keyword">return</span> <span class="keyword">await</span> db.users.findById(id);
+    },
+  },
+  User: {
+    <span class="comment">// 字段级解析器</span>
+    <span class="function">posts</span>: <span class="keyword">async</span> (parent, _, { dataLoader }) => {
+      <span class="keyword">return</span> <span class="keyword">await</span> dataLoader.posts.load(parent.id);
+    },
+    <span class="function">fullName</span>: (parent) => {
+      <span class="keyword">return</span> `${parent.firstName} ${parent.lastName}`;
+    },
+  },
+};</pre>
+        </div>
+      </div>
+
+      <!-- 客户端集成 -->
+      <div class="knowledge-detail" id="detail-graphql-client">
+        <h4><span>💻</span> 客户端集成</h4>
+        <ul>
+          <li><strong>Apollo Client</strong>：功能最全的 GraphQL 客户端，支持缓存、订阅、乐观更新</li>
+          <li><strong>Relay</strong>：Facebook 出品，针对 React 优化的客户端框架</li>
+          <li><strong>Urql</strong>：轻量级、可扩展的 GraphQL 客户端</li>
+          <li><strong>缓存策略</strong>：fetchPolicy 控制缓存行为（cache-first、network-only等）</li>
+        </ul>
+        <div class="code-block">
+          <pre><span class="comment">// Apollo Client 配置</span>
+<span class="keyword">import</span> { ApolloClient, InMemoryCache } <span class="keyword">from</span> <span class="string">'@apollo/client'</span>;
+
+<span class="keyword">const</span> client = <span class="keyword">new</span> <span class="function">ApolloClient</span>({
+  uri: <span class="string">'https://api.example.com/graphql'</span>,
+  cache: <span class="keyword">new</span> <span class="function">InMemoryCache</span>(),
+});
+
+<span class="comment">// React Hook 使用</span>
+<span class="keyword">const</span> { data, loading, error } = <span class="function">useQuery</span>(GET_USER, {
+  variables: { id: userId },
+  fetchPolicy: <span class="string">'cache-first'</span>,
+});</pre>
+        </div>
+      </div>
+
+      <!-- 调用方式示例 -->
+      <div class="knowledge-detail" id="detail-graphql-usage">
+        <h4><span>🚀</span> 调用方式示例</h4>
+
+        <h5 style="color: #38bdf8; margin: 1rem 0 0.5rem; font-size: 0.95rem;">示例一：前端 fetch 直接调用</h5>
+        <p style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 0.5rem;">最原始的调用方式，和调 REST API 类似，只是请求体变成查询语句</p>
+        <div class="code-block">
+          <pre><span class="comment">// 1. 定义查询语句</span>
+<span class="keyword">const</span> query = <span class="string">`
+  query GetUser($id: ID!) {
+    user(id: $id) {
+      name
+      email
+      posts {
+        title
+      }
+    }
+  }
+`</span>;
+
+<span class="comment">// 2. 发送请求</span>
+<span class="function">fetch</span>(<span class="string">'https://api.example.com/graphql'</span>, {
+  method: <span class="string">'POST'</span>,
+  headers: {
+    <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>,
+    <span class="string">'Authorization'</span>: <span class="string">'Bearer xxx'</span>
+  },
+  body: <span class="type">JSON</span>.<span class="function">stringify</span>({
+    query: query,
+    variables: { id: <span class="string">"1"</span> }
+  })
+})
+.<span class="function">then</span>(res => res.<span class="function">json</span>())
+.<span class="function">then</span>(data => {
+  console.<span class="function">log</span>(data);
+});</pre>
+        </div>
+
+        <p style="color: #10b981; font-size: 0.85rem; margin: 0.5rem 0;">📤 <strong>返回数据示例：</strong></p>
+        <div class="code-block">
+          <pre><span class="comment">// 服务器返回的 JSON 数据（结构和查询语句一一对应）</span>
+{
+  <span class="string">"data"</span>: {
+    <span class="string">"user"</span>: {
+      <span class="string">"name"</span>: <span class="string">"张三"</span>,
+      <span class="string">"email"</span>: <span class="string">"zhangsan@example.com"</span>,
+      <span class="string">"posts"</span>: [
+        { <span class="string">"title"</span>: <span class="string">"第一篇文章"</span> },
+        { <span class="string">"title"</span>: <span class="string">"GraphQL 入门教程"</span> },
+        { <span class="string">"title"</span>: <span class="string">"React 最佳实践"</span> }
+      ]
+    }
+  }
+}</pre>
+        </div>
+        <ul>
+          <li>所有请求都发到<strong>同一个 URL</strong>（<code>/graphql</code>）</li>
+          <li>用 POST 方法，body 里放查询语句和变量</li>
+          <li>返回的 JSON 结构和查询语句<strong>一一对应</strong></li>
+        </ul>
+
+        <h5 style="color: #38bdf8; margin: 1.5rem 0 0.5rem; font-size: 0.95rem;">示例二：Apollo Client（React 中最常用）</h5>
+        <div class="code-block">
+          <pre><span class="keyword">import</span> { ApolloClient, InMemoryCache, gql, useQuery } <span class="keyword">from</span> <span class="string">'@apollo/client'</span>;
+
+<span class="comment">// 1. 初始化客户端</span>
+<span class="keyword">const</span> client = <span class="keyword">new</span> <span class="function">ApolloClient</span>({
+  uri: <span class="string">'https://api.example.com/graphql'</span>,
+  cache: <span class="keyword">new</span> <span class="function">InMemoryCache</span>(),
+});
+
+<span class="comment">// 2. 定义查询语句</span>
+<span class="keyword">const</span> GET_USER = <span class="function">gql</span><span class="string">`
+  query GetUser($id: ID!) {
+    user(id: $id) {
+      name
+      email
+      posts {
+        title
+        createdAt
+      }
+    }
+  }
+`</span>;
+
+<span class="comment">// 3. 在组件中使用</span>
+<span class="keyword">function</span> <span class="function">UserProfile</span>({ userId }) {
+  <span class="keyword">const</span> { loading, error, data } = <span class="function">useQuery</span>(GET_USER, {
+    variables: { id: userId }
+  });
+
+  <span class="keyword">if</span> (loading) <span class="keyword">return</span> &lt;p&gt;加载中...&lt;/p&gt;;
+  <span class="keyword">if</span> (error) <span class="keyword">return</span> &lt;p&gt;出错了: {error.message}&lt;/p&gt;;
+
+  <span class="keyword">return</span> (
+    &lt;div&gt;
+      &lt;h2&gt;{data.user.name}&lt;/h2&gt;
+      &lt;p&gt;{data.user.email}&lt;/p&gt;
+      &lt;ul&gt;
+        {data.user.posts.<span class="function">map</span>(post =&gt; (
+          &lt;li key={post.title}&gt;{post.title}&lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  );
+}</pre>
+        </div>
+
+        <p style="color: #10b981; font-size: 0.85rem; margin: 0.5rem 0;">📤 <strong>data 对象结构：</strong></p>
+        <div class="code-block">
+          <pre><span class="comment">// useQuery 返回的 data 对象</span>
+{
+  <span class="string">"user"</span>: {
+    <span class="string">"name"</span>: <span class="string">"张三"</span>,
+    <span class="string">"email"</span>: <span class="string">"zhangsan@example.com"</span>,
+    <span class="string">"posts"</span>: [
+      { <span class="string">"title"</span>: <span class="string">"第一篇文章"</span>, <span class="string">"createdAt"</span>: <span class="string">"2026-01-15"</span> },
+      { <span class="string">"title"</span>: <span class="string">"GraphQL 入门教程"</span>, <span class="string">"createdAt"</span>: <span class="string">"2026-02-20"</span> }
+    ]
+  }
+}</pre>
+        </div>
+        <ul>
+          <li>Apollo Client 自动处理<strong>缓存、loading 状态、错误处理</strong></li>
+          <li><code>useQuery</code> 是 React Hook，写法更简洁</li>
+          <li>自带缓存机制，相同查询不会重复发请求</li>
+        </ul>
+
+        <h5 style="color: #38bdf8; margin: 1.5rem 0 0.5rem; font-size: 0.95rem;">对比 REST 的调用方式</h5>
+        <div class="code-block">
+          <pre><span class="comment">// ❌ REST：需要多次请求不同 URL</span>
+<span class="keyword">const</span> user = <span class="keyword">await</span> <span class="function">fetch</span>(<span class="string">'/api/users/1'</span>).<span class="function">then</span>(r =&gt; r.<span class="function">json</span>());
+<span class="keyword">const</span> posts = <span class="keyword">await</span> <span class="function">fetch</span>(<span class="string">'/api/users/1/posts'</span>).<span class="function">then</span>(r =&gt; r.<span class="function">json</span>());
+
+<span class="comment">// ✅ GraphQL：一次请求搞定</span>
+<span class="keyword">const</span> response = <span class="keyword">await</span> <span class="function">fetch</span>(<span class="string">'/graphql'</span>, {
+  method: <span class="string">'POST'</span>,
+  headers: { <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span> },
+  body: <span class="type">JSON</span>.<span class="function">stringify</span>({
+    query: <span class="string">`{
+      user(id: "1") {
+        name
+        posts { title }
+      }
+    }`</span>
+  })
+}).<span class="function">then</span>(r =&gt; r.<span class="function">json</span>());
+
+<span class="keyword">const</span> data = response.data;  <span class="comment">// { user: { name: "张三", posts: [...] } }</span></pre>
+        </div>
+
+        <p style="color: #10b981; font-size: 0.85rem; margin: 0.5rem 0;">📤 <strong>GraphQL 返回数据：</strong></p>
+        <div class="code-block">
+          <pre>{
+  <span class="string">"data"</span>: {
+    <span class="string">"user"</span>: {
+      <span class="string">"name"</span>: <span class="string">"张三"</span>,
+      <span class="string">"posts"</span>: [
+        { <span class="string">"title"</span>: <span class="string">"第一篇文章"</span> },
+        { <span class="string">"title"</span>: <span class="string">"GraphQL 入门教程"</span> }
+      ]
+    }
+  }
+}</pre>
+        </div>
+
+        <div
+          style="background: rgba(236, 72, 153, 0.1); border-left: 3px solid #ec4899; padding: 1rem; margin-top: 1rem; border-radius: 0 8px 8px 0;">
+          <strong style="color: #ec4899;">💡 核心区别</strong>：REST 是"问 URL 要数据"，GraphQL 是"用查询语言描述你要什么数据"。
+        </div>
+      </div>
+
+      <!-- 服务端搭建 -->
+      <div class="knowledge-detail" id="detail-graphql-server">
+        <h4><span>🖥️</span> 服务端搭建</h4>
+        <ul>
+          <li><strong>Apollo Server</strong>：最流行的 Node.js GraphQL 服务端框架</li>
+          <li><strong>GraphQL Yoga</strong>：功能完整的 GraphQL 服务器，基于 Express</li>
+          <li><strong>Nexus</strong>：代码优先的 Schema 定义方式</li>
+          <li><strong>认证授权</strong>：JWT、Session、自定义指令实现权限控制</li>
+          <li><strong>性能优化</strong>：查询复杂度限制、深度限制、持久化查询</li>
+        </ul>
+        <div class="code-block">
+          <pre><span class="keyword">const</span> { ApolloServer } = <span class="function">require</span>(<span class="string">'@apollo/server'</span>);
+<span class="keyword">const</span> { startStandaloneServer } = <span class="function">require</span>(<span class="string">'@apollo/server/standalone'</span>);
+
+<span class="keyword">const</span> server = <span class="keyword">new</span> <span class="function">ApolloServer</span>({
+  typeDefs,
+  resolvers,
+});
+
+<span class="keyword">const</span> { url } = <span class="keyword">await</span> <span class="function">startStandaloneServer</span>(server, {
+  listen: { port: 4000 },
+  context: <span class="keyword">async</span> ({ req }) =&gt; ({
+    user: <span class="function">verifyToken</span>(req.headers.authorization),
+  }),
+});
+
+console.log(<span class="string">`🚀 Server ready at: ${url}`</span>);</pre>
+        </div>
+      </div>
+
+      <!-- 标签云 -->
+      <div class="tag-cloud">
+        <span class="tag hot">GraphQL</span>
+        <span class="tag">Apollo</span>
+        <span class="tag">Relay</span>
+        <span class="tag">Schema</span>
+        <span class="tag">Resolver</span>
+        <span class="tag">Query</span>
+        <span class="tag">Mutation</span>
+        <span class="tag">Subscription</span>
+        <span class="tag">Type System</span>
+        <span class="tag">DataLoader</span>
+        <span class="tag">Caching</span>
+        <span class="tag">WebSocket</span>
+      </div>
+    </section>
+
+    <!-- 学习路线 -->
+    <section class="section" id="roadmap">
+      <div class="section-header">
+        <div class="section-icon">🗺️</div>
+        <div>
+          <h2 class="section-title">GraphQL 学习路线</h2>
+          <p class="section-subtitle">循序渐进掌握 GraphQL 技术栈</p>
+        </div>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline-item completed">
+          <h4 style="color: #10b981; margin-bottom: 0.5rem;">第一阶段：基础入门</h4>
+          <p style="color: #94a3b8; font-size: 0.9rem;">理解 GraphQL 核心概念，对比 REST 的优劣势，掌握基本查询语法</p>
+        </div>
+        <div class="timeline-item completed">
+          <h4 style="color: #10b981; margin-bottom: 0.5rem;">第二阶段：Schema 设计</h4>
+          <p style="color: #94a3b8; font-size: 0.9rem;">学习类型系统，掌握 Schema 定义，理解类型之间的关系</p>
+        </div>
+        <div class="timeline-item current">
+          <h4 style="color: #ec4899; margin-bottom: 0.5rem;">第三阶段：Resolver 开发</h4>
+          <p style="color: #94a3b8; font-size: 0.9rem;">深入理解 Resolver 机制，解决 N+1 问题，实现复杂查询</p>
+        </div>
+        <div class="timeline-item">
+          <h4 style="color: #94a3b8; margin-bottom: 0.5rem;">第四阶段：客户端集成</h4>
+          <p style="color: #94a3b8; font-size: 0.9rem;">掌握 Apollo Client，实现缓存策略，处理订阅和实时更新</p>
+        </div>
+        <div class="timeline-item">
+          <h4 style="color: #94a3b8; margin-bottom: 0.5rem;">第五阶段：生产实践</h4>
+          <p style="color: #94a3b8; font-size: 0.9rem;">性能优化、安全防护、监控告警、微服务架构集成</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 进度追踪 -->
+    <section class="section" id="progress">
+      <div class="section-header">
+        <div class="section-icon">📈</div>
+        <div>
+          <h2 class="section-title">学习进度追踪</h2>
+          <p class="section-subtitle">记录知识掌握程度与学习状态</p>
+        </div>
+      </div>
+
+      <div class="company-grid">
+        <div class="company-card">
+          <div class="company-name"><span class="dot" style="background:#10b981"></span>基础概念</div>
+          <div style="padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <div class="progress-ring">
+                <svg width="60" height="60" viewBox="0 0 60 60">
+                  <defs>
+                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" style="stop-color:#38bdf8" />
+                      <stop offset="100%" style="stop-color:#8b5cf6" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="bg" cx="30" cy="30" r="26" />
+                  <circle class="progress" cx="30" cy="30" r="26" stroke-dasharray="163.36" stroke-dashoffset="16.34" />
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 1.5rem; font-weight: 700; color: #e2e8f0;">90%</div>
+                <div style="color: #94a3b8; font-size: 0.85rem;">已掌握</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="company-card">
+          <div class="company-name"><span class="dot" style="background:#3b82f6"></span>Schema 设计</div>
+          <div style="padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <div class="progress-ring">
+                <svg width="60" height="60" viewBox="0 0 60 60">
+                  <circle class="bg" cx="30" cy="30" r="26" />
+                  <circle class="progress" cx="30" cy="30" r="26" stroke-dasharray="163.36" stroke-dashoffset="32.67" />
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 1.5rem; font-weight: 700; color: #e2e8f0;">80%</div>
+                <div style="color: #94a3b8; font-size: 0.85rem;">已掌握</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="company-card">
+          <div class="company-name"><span class="dot" style="background:#f59e0b"></span>Resolver</div>
+          <div style="padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <div class="progress-ring">
+                <svg width="60" height="60" viewBox="0 0 60 60">
+                  <circle class="bg" cx="30" cy="30" r="26" />
+                  <circle class="progress" cx="30" cy="30" r="26" stroke-dasharray="163.36" stroke-dashoffset="81.68" />
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 1.5rem; font-weight: 700; color: #e2e8f0;">50%</div>
+                <div style="color: #94a3b8; font-size: 0.85rem;">学习中</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="company-card">
+          <div class="company-name"><span class="dot" style="background:#64748b"></span>客户端/服务端</div>
+          <div style="padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <div class="progress-ring">
+                <svg width="60" height="60" viewBox="0 0 60 60">
+                  <circle class="bg" cx="30" cy="30" r="26" />
+                  <circle class="progress" cx="30" cy="30" r="26" stroke-dasharray="163.36"
+                    stroke-dashoffset="147.02" />
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 1.5rem; font-weight: 700; color: #e2e8f0;">10%</div>
+                <div style="color: #94a3b8; font-size: 0.85rem;">待开始</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>个人知识图谱 · 持续构建中</p>
+    <p style="margin-top:0.5rem">从 GraphQL 开始，逐步扩展技术边界</p>
+    <p style="margin-top:1rem;font-size:0.75rem;color:var(--text-muted)">💡 点击知识节点查看详细内容</p>
+  </footer>
+
+  <!-- Back to Top -->
+  <button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+  <script>
+    // ========== Particle Background ==========
+    (function () {
+      const canvas = document.getElementById('particles-canvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      let w, h;
+      const PARTICLE_COUNT = 80;
+      const MAX_DIST = 120;
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      class Particle {
+        constructor() {
+          this.x = Math.random() * w;
+          this.y = Math.random() * h;
+          this.vx = (Math.random() - 0.5) * 0.5;
+          this.vy = (Math.random() - 0.5) * 0.5;
+          this.r = Math.random() * 1.5 + 0.5;
+        }
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          if (this.x < 0 || this.x > w) this.vx *= -1;
+          if (this.y < 0 || this.y > h) this.vy *= -1;
+        }
+        draw() {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+          ctx.fill();
+        }
+      }
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        particles.push(new Particle());
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach(p => { p.update(); p.draw(); });
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < MAX_DIST) {
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+              ctx.lineWidth = 0.5;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(animate);
+      }
+      animate();
+    })();
+
+    // ========== Navigation Scroll ==========
+    const nav = document.getElementById('nav');
+    const backTop = document.getElementById('backTop');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 50);
+      backTop.classList.toggle('show', window.scrollY > 500);
+    });
+    backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+    // ========== Mobile Nav Toggle ==========
+    const navToggle = document.getElementById('navToggle');
+    const navLinks = document.getElementById('navLinks');
+    navToggle.addEventListener('click', () => navLinks.classList.toggle('open'));
+    navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navLinks.classList.remove('open')));
+
+    // ========== Scroll Reveal ==========
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+    document.querySelectorAll('.section').forEach(s => observer.observe(s));
+
+    // ========== Knowledge Node Detail Toggle ==========
+    function showDetail(id) {
+      document.querySelectorAll('.knowledge-detail').forEach(detail => {
+        detail.style.display = 'none';
+      });
+      document.querySelectorAll('.knowledge-node').forEach(node => {
+        node.classList.remove('active');
+      });
+      const detail = document.getElementById('detail-' + id);
+      if (detail) {
+        detail.style.display = 'block';
+        detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      event.target.closest('.knowledge-node').classList.add('active');
+    }
+
+    // ========== Graph Canvas Animation ==========
+    (function () {
+      const canvas = document.getElementById('graphCanvas');
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      let w, h;
+      let nodes = [];
+      const NODE_COUNT = 20;
+
+      function resize() {
+        const container = canvas.parentElement;
+        w = canvas.width = container.offsetWidth;
+        h = canvas.height = container.offsetHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      class Node {
+        constructor() {
+          this.x = Math.random() * w;
+          this.y = Math.random() * h;
+          this.vx = (Math.random() - 0.5) * 0.3;
+          this.vy = (Math.random() - 0.5) * 0.3;
+          this.r = Math.random() * 2 + 1;
+        }
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          if (this.x < 0 || this.x > w) this.vx *= -1;
+          if (this.y < 0 || this.y > h) this.vy *= -1;
+        }
+        draw() {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(139, 92, 246, 0.3)';
+          ctx.fill();
+        }
+      }
+
+      for (let i = 0; i < NODE_COUNT; i++) {
+        nodes.push(new Node());
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const dx = nodes[i].x - nodes[j].x;
+            const dy = nodes[i].y - nodes[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 100) {
+              ctx.beginPath();
+              ctx.moveTo(nodes[i].x, nodes[i].y);
+              ctx.lineTo(nodes[j].x, nodes[j].y);
+              ctx.strokeStyle = `rgba(139, 92, 246, ${0.1 * (1 - dist / 100)})`;
+              ctx.lineWidth = 0.5;
+              ctx.stroke();
+            }
+          }
+        }
+
+        nodes.forEach(n => { n.update(); n.draw(); });
+        requestAnimationFrame(animate);
+      }
+      animate();
+    })();
+  </script>
+
+</body>
+
+</html>
