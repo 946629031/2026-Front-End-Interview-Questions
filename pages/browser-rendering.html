@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>浏览器渲染流程 / 渲染管线 - 八股文详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#es6">← 返回八股文合集</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#es6" class="back-link">← 返回八股文合集</a>
+    <h1>浏览器渲染流程 / 渲染管线</h1>
+    <p class="meta">高频考点 · 传统5步 + 现代Chrome渲染管线 · 重排/重绘/合成</p>
+  </div>
+
+  <div class="answer-content">
+
+    <!-- 开场总起 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 一句话总起（开场）</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+        浏览器拿到 HTML、CSS、JS 后，经过<span class="highlight">解析 → 构建 DOM/CSSOM → 合成渲染树 → 布局 → 绘制 →（合成）</span>，最终把页面像素展示在屏幕上；现代 Chrome 会把这个过程叫做<span class="highlight">渲染管线（Rendering Pipeline）</span>，并且会分层、交给主线程 + 合成线程并行工作，优化性能。
+      </p>
+    </div>
+
+    <!-- 一、基础渲染流程 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 一、基础渲染流程（传统 5 步，必背）</h2>
+
+      <div class="code-block">
+        <span class="lang-label">流程</span>
+        <pre>HTML ──► DOM Tree ──┐
+                      ├─► Render Tree ──► Layout ──► Paint ──► Composite
+CSS  ──► CSSOM Tree ──┘</pre>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">1. 解析 HTML → 生成 DOM 树</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">字节 → 字符 → Token → Node → DOM 树；DOM 描述文档结构。</p>
+      <p style="color: var(--text-secondary);">⚠️ HTML 解析是<span class="highlight">流式解析</span>，边下载边解析，遇到 <code>&lt;script&gt;</code> 会阻塞（JS 会修改 DOM/CSSOM）。</p>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">2. 解析 CSS → 生成 CSSOM 树</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">解析 CSS（link/style、内联），生成样式规则树；CSSOM 和 DOM 分开，CSSOM 自带<span class="highlight">继承、层叠计算</span>。</p>
+      <p style="color: var(--text-secondary);">CSS 解析<span class="highlight-red">阻塞渲染</span>，没有 CSSOM 就无法生成渲染树。</p>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">3. 构建渲染树 Render Tree</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">DOM + CSSOM 合并，<span class="highlight">只包含需要显示的节点</span>。</p>
+      <div class="code-block">
+        <span class="lang-label">区分</span>
+        <pre>display:none      → 不进渲染树（不占空间）
+visibility:hidden → 进渲染树（占空间，只不绘制像素）</pre>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">4. 布局 Layout（重排）</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">从根节点开始，计算渲染树中每个节点在视口中的<span class="highlight">几何位置、大小</span>（宽高、坐标）。</p>
+      <p style="color: var(--text-secondary);">触发：DOM 增删、元素几何属性变化；<span class="highlight-red">开销大</span>。</p>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">5. 绘制 Paint（重绘）</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">根据布局结果，把像素画到图层上（填充颜色、文字、图片、阴影等），生成像素信息。</p>
+      <p style="color: var(--text-secondary);">只改颜色 / 背景，不改变几何尺寸：只会<span class="highlight">重绘，不会重排</span>。</p>
+
+      <div class="rhyme-box" style="margin-top:1rem;">
+        <div class="label">补充</div>
+        <p>✨ 现代浏览器多了一步：<span class="highlight-green">Composite 合成</span>（分层后交给 GPU 合成，这是性能优化核心！）</p>
+      </div>
+    </div>
+
+    <!-- 二、现代渲染管线 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 二、现代浏览器【渲染管线 Rendering Pipeline】（进阶，加分项）</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">面试官问渲染管线，就要说这套（<span class="highlight">主线程做前 4 步，合成线程做最后一步</span>）。</p>
+
+      <div class="code-block">
+        <span class="lang-label">Chrome / Blink 渲染管线</span>
+        <pre>┌──────────── 主线程 (Main Thread) ────────────┐
+│  1. Recalculate Style  重算样式              │
+│     → 生成更新后的 RenderStyle（CSSOM 更新）  │
+│  2. Layout  布局（重排）                      │
+│     → 计算几何信息                            │
+│  3. Update Layer Tree  更新图层树             │
+│     → 浏览器自动分层（视频/3D/transform/opacity│
+│       元素会提升独立图层）                     │
+│  4. Paint  绘制                               │
+│     → 按图层分别光栅化，生成位图               │
+└──────────────────────────────────────────────┘
+                  ↓
+┌──────── 合成线程 (Compositor Thread) ────────┐
+│  5. Composite  合成                           │
+│     → 把多个图层按顺序合并成最终屏幕画面        │
+└──────────────────────────────────────────────┘</pre>
+      </div>
+
+      <div class="rhyme-box" style="margin-top:1rem;">
+        <div class="label">关键考点</div>
+        <p><span class="highlight-green">transform / opacity</span> 可以跳过 Layout、Paint，<span class="highlight">只走 Composite</span>，开销最低，这是动画最优方案！</p>
+      </div>
+    </div>
+
+    <!-- 三、三个高频概念区分 -->
+    <div class="answer-section">
+      <h2><span class="icon">⚖️</span> 三、三个高频概念区分（必考）</h2>
+
+      <div class="code-block">
+        <span class="lang-label">对比</span>
+        <pre>重排 (Layout/Reflow)
+  → 元素几何信息变 → 重新布局
+  → 开销最高 🔴
+
+重绘 (Paint)
+  → 样式变但大小位置不变 → 重新画像素，不布局
+  → 开销中等 🟡
+
+合成 (Composite)
+  → 图层合并，GPU 加速
+  → 性能最好 🟢</pre>
+      </div>
+
+      <div class="analogy-box" style="margin-top:1rem;">
+        <div class="label">比喻</div>
+        <p>重排 = 重新搭骨架（最累）；重绘 = 重新刷漆（中等）；合成 = 多张画好的图叠在一起（最轻松）。</p>
+      </div>
+    </div>
+
+    <!-- 四、阻塞要点 -->
+    <div class="answer-section">
+      <h2><span class="icon">🚦</span> 四、阻塞要点（常追问）</h2>
+
+      <div class="code-block">
+        <span class="lang-label">阻塞规则</span>
+        <pre>JS  阻塞 DOM 解析
+    → script 标签默认会暂停 HTML 解析
+    → 等待 JS 下载 + 执行（JS 可操作 DOM/CSS）
+
+CSS 阻塞渲染
+    → CSS 不解析完，无法构建渲染树、无法渲染
+    → 但不阻塞 HTML 解析</pre>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">优化方案</h3>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li><span class="highlight-green">defer / async</span>：让 JS 异步加载，不阻塞 HTML 解析</li>
+        <li><span class="highlight-green">CSS 放 head</span>：尽早解析 CSSOM，避免渲染阻塞闪烁</li>
+        <li><span class="highlight-green">JS 放底部</span>：避免阻塞 DOM 构建</li>
+      </ul>
+    </div>
+
+    <!-- 五、精简口述版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎙️</span> 五、精简口述版（面试直接说）</h2>
+      <div class="rhyme-box">
+        <div class="label">口述</div>
+        <p>浏览器渲染流程：首先解析 HTML 生成 DOM 树，解析 CSS 生成 CSSOM 树；两者合并生成只包含可见节点的渲染树。接着进行 Layout 布局，计算元素位置大小；然后 Paint 绘制，填充像素；现代浏览器最后还有 Composite 图层合成，交给 GPU 渲染到屏幕。</p>
+        <p style="margin-top:0.75rem;">渲染管线会拆成样式重算、布局、图层更新、绘制、合成。其中 transform 和 opacity 动画能只触发合成，性能最优；DOM 几何变化会触发重排，开销最大。JS 会阻塞 DOM 构建，CSS 会阻塞渲染。</p>
+      </div>
+    </div>
+
+    <!-- 高频追问 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 面试官高频追问</h2>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li><span class="highlight">visibility:hidden</span> 和 <span class="highlight">display:none</span> 渲染区别？</li>
+        <li>为什么 <span class="highlight">transform</span> 动画性能比 top/left 好？</li>
+        <li><span class="highlight">defer</span> 和 <span class="highlight">async</span> 的区别？</li>
+        <li>什么是<span class="highlight">光栅化</span>？合成线程作用？</li>
+      </ul>
+    </div>
+
+  </div>
+</main>
+
+<button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+<script>
+// ========== Particle Background ==========
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 80;
+  const MAX_DIST = 120;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.5;
+      this.vy = (Math.random() - 0.5) * 0.5;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ========== Navigation Scroll ==========
+const nav = document.getElementById('nav');
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  if (nav) nav.classList.toggle('scrolled', window.scrollY > 50);
+  if (backTop) backTop.classList.toggle('show', window.scrollY > 500);
+});
+if (backTop) backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+
+</body>
+</html>
