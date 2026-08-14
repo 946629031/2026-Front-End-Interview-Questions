@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webpack vs Vite 区别 - 八股文详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#es6">← 返回八股文合集</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#es6" class="back-link">← 返回八股文合集</a>
+    <h1>Webpack 和 Vite 的区别</h1>
+    <p class="meta">Bundle-based vs No-bundle ESM · esbuild 预构建 · Rollup 生产打包</p>
+  </div>
+
+  <div class="answer-content">
+
+    <!-- 口述简短版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🗣️</span> 口述简短版</h2>
+      <div class="rhyme-box">
+        <div class="label">口述</div>
+        <p><strong>Webpack</strong> 是基于打包器，开发环境也要把全部项目文件打包构建完成，再交给浏览器；项目大<span class="highlight-red">启动慢</span>。</p>
+        <p style="margin-top:0.5rem;"><strong>Vite</strong> 利用浏览器原生 ES Module，开发环境<span class="highlight-green">不打包</span>，按需请求文件；借助 esbuild 做依赖预构建，冷启动飞快。生产环境 Vite 底层用 <span class="highlight">Rollup</span> 打包。</p>
+        <p style="margin-top:0.5rem;">Webpack 全流程基于 JS 实现；Vite 大量使用 Go 写的 esbuild 做预构建，速度优势明显。但是大型项目生产构建上两者差距没有开发环境那么大。</p>
+      </div>
+    </div>
+
+    <!-- 核心本质差异 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 核心本质差异</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">Webpack：Bundle-based（基于打包）</h3>
+      <p style="color: var(--text-secondary); line-height:1.8;">
+        不管开发还是生产，都要把所有模块打包、处理，输出 <span class="highlight">bundle 文件</span>，浏览器加载打包后的产物。
+      </p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">Vite：No-bundle 开发环境（基于浏览器原生 ESM）</h3>
+      <p style="color: var(--text-secondary); line-height:1.8;">
+        开发环境<span class="highlight-green">不打包整个项目</span>。浏览器直接请求源文件，浏览器原生解析 import；Vite 充当开发服务器，拦截请求、按需转换文件。<br>
+        生产环境 Vite 仍然使用 <span class="highlight">Rollup 打包</span>输出 bundle。
+      </p>
+    </div>
+
+    <!-- 详细对比表 -->
+    <div class="answer-section">
+      <h2><span class="icon">📊</span> 详细对比表</h2>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th style="width:18%">对比维度</th>
+            <th style="width:41%">Webpack</th>
+            <th style="width:41%">Vite</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>开发环境原理</strong></td>
+            <td>全部模块提前打包成 bundle，浏览器读取打包产物</td>
+            <td>浏览器原生 ESM，按需加载，不打包整个项目</td>
+          </tr>
+          <tr>
+            <td><strong>依赖处理</strong></td>
+            <td>全部依赖一起参与打包</td>
+            <td>esbuild 预构建第三方依赖，转换为 ESM，缓存</td>
+          </tr>
+          <tr>
+            <td><strong>底层工具</strong></td>
+            <td>JS 实现，loader/plugin 体系</td>
+            <td>开发：esbuild (Go)；生产：Rollup</td>
+          </tr>
+          <tr>
+            <td><strong>冷启动速度</strong></td>
+            <td>项目越大越慢，全部文件编译一遍</td>
+            <td>极快，和项目大小几乎无关，按需处理</td>
+          </tr>
+          <tr>
+            <td><strong>模块解析</strong></td>
+            <td>自己实现一套模块解析逻辑</td>
+            <td>浏览器原生 import，服务端拦截处理</td>
+          </tr>
+          <tr>
+            <td><strong>热更新 HMR</strong></td>
+            <td>文件变更，模块重新构建，重新打包，更新粒度大</td>
+            <td>HMR 基于 ESM，只重新请求变更模块，更新极快</td>
+          </tr>
+          <tr>
+            <td><strong>生产构建</strong></td>
+            <td>Webpack 自身打包</td>
+            <td>底层 Rollup 打包</td>
+          </tr>
+          <tr>
+            <td><strong>语法处理</strong></td>
+            <td>各类 loader 处理 ts、jsx 等</td>
+            <td>开发环境 esbuild 转译 ts/jsx；生产 Rollup 处理</td>
+          </tr>
+          <tr>
+            <td><strong>CommonJS</strong></td>
+            <td>内部做转换兼容</td>
+            <td>第三方依赖预构建阶段把 CJS 转成 ESM</td>
+          </tr>
+          <tr>
+            <td><strong>插件系统</strong></td>
+            <td>Tapable 钩子，webpack plugin</td>
+            <td>兼容部分 Rollup 插件，自有插件 API</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 关键概念拆解 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔍</span> 关键概念拆解</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">1. Vite 为什么开发环境快？</h3>
+
+      <h4 style="margin: 0.75rem 0 0.5rem; color: var(--accent-cyan);">浏览器原生 ESM</h4>
+      <p style="color: var(--text-secondary); line-height:1.8;">
+        浏览器本身支持 <code>import</code>，不需要提前把所有文件打包成一个 bundle。浏览器<span class="highlight-green">用到哪个文件就请求哪个</span>。
+      </p>
+
+      <h4 style="margin: 1rem 0 0.5rem; color: var(--accent-cyan);">依赖预构建（esbuild）</h4>
+      <p style="color: var(--text-secondary); line-height:1.8;">
+        第三方库大多是 CommonJS；浏览器不能直接运行 CJS。Vite 启动时用 <span class="highlight">esbuild</span> 把 <code>node_modules</code> 的依赖一次性转换成 ESM，缓存起来。业务代码不打包。
+      </p>
+      <div class="rhyme-box" style="margin-top:0.75rem;">
+        <div class="label">影响</div>
+        <p>业务代码多、文件多，对 Vite 启动时间影响很小；<code>node_modules</code> 很多的时候，预构建会消耗一点时间。</p>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">2. HMR 热更新区别</h3>
+      <div class="code-block">
+        <span class="lang-label">HMR 对比</span>
+        <pre>Webpack HMR
+  → 文件修改后，webpack 重新编译该模块
+  → 生成更新补丁，交给客户端替换模块
+  → 项目大时会有延迟
+
+Vite HMR
+  → 文件改动，直接向浏览器发送该模块路径
+  → 浏览器重新 import 这个模块
+  → 只更新变更模块，速度很快</pre>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">3. 生产环境注意（面试常踩坑）</h3>
+      <div class="rhyme-box">
+        <div class="label">重要</div>
+        <p>❗ Vite <span class="highlight-red">生产环境并不是用 esbuild 打包</span>，而是 <span class="highlight-green">Rollup</span>。<br>
+        esbuild 虽然快，但在代码分割、Tree-shaking、产物优化上不如 Rollup 成熟，所以生产依旧走 Rollup。<br>
+        Webpack 开发和生产都是同一套打包逻辑。</p>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">4. 各自缺点</h3>
+      <div class="code-block">
+        <span class="lang-label">缺点对比</span>
+        <pre>Webpack 缺点
+  → 开发环境大型项目冷启动慢
+  → HMR 随项目增大变慢
+  → JS 实现，大项目编译耗时高
+
+Vite 缺点
+  → 开发环境依赖浏览器 ESM
+  → 一些古老库的 CJS 兼容问题
+  → 部分旧 npm 包预构建容易踩坑
+  → 生产构建使用 Rollup
+  → 超大型项目构建速度对比 webpack 优势会缩小
+  → 生态：webpack 生态更庞大
+  → 很多老项目、特殊场景 webpack 插件更全</pre>
+      </div>
+    </div>
+
+    <!-- 高频面试追问 -->
+    <div class="answer-section">
+      <h2><span class="icon">❓</span> 高频面试追问</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">Vite 开发环境为什么不用 Rollup/esbuild 打包全部代码？</h3>
+      <p style="color: var(--text-secondary); line-height:1.9;">
+        Vite 开发环境核心就是<span class="highlight-green">不打包</span>，利用浏览器 ESM 按需加载，省去全量打包开销。打包是生产环境做的。
+      </p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">esbuild 为什么速度快？</h3>
+      <p style="color: var(--text-secondary); line-height:1.9;">
+        <span class="highlight">Go 语言编写</span>，编译为机器码；<span class="highlight">多线程并行处理</span>；比 JS 写的 webpack/Rollup 性能高出很多。
+      </p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">Vite 和 Webpack 该怎么选型？</h3>
+      <p style="color: var(--text-secondary); line-height:1.9;">
+        新项目优先 <span class="highlight-green">Vite</span>；老复杂项目、大量特殊 webpack 插件、非常多兼容逻辑，继续 <span class="highlight-green">Webpack</span>。
+      </p>
+    </div>
+
+  </div>
+</main>
+
+<button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+<script>
+// ========== Particle Background ==========
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 80;
+  const MAX_DIST = 120;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.5;
+      this.vy = (Math.random() - 0.5) * 0.5;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ========== Navigation Scroll ==========
+const nav = document.getElementById('nav');
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  if (nav) nav.classList.toggle('scrolled', window.scrollY > 50);
+  if (backTop) backTop.classList.toggle('show', window.scrollY > 500);
+});
+if (backTop) backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+
+</body>
+</html>
