@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ES6 核心特性 - 八股文详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#es6">← 返回八股文合集</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#es6" class="back-link">← 返回八股文合集</a>
+    <h1>ES6 核心特性</h1>
+    <p class="meta">13 个高频考点 · let/const · 解构 · 箭头函数 · Promise · Class · 模块化 · Symbol · Set/Map</p>
+  </div>
+
+  <div class="answer-content">
+
+    <!-- 1. let 和 const -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 1. let 和 const</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>let a = 10;
+const PI = 3.1415;</pre>
+      </div>
+    </div>
+
+    <!-- 2. 模板字符串 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 2. 模板字符串</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>let name = "Tom";
+console.log(`Hello, ${name}!`);</pre>
+      </div>
+    </div>
+
+    <!-- 3. 解构赋值 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 3. 解构赋值</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>let [x, y] = [1, 2];
+let {name, age} = {name: 'Tom', age: 18};</pre>
+      </div>
+    </div>
+
+    <!-- 4. 箭头函数 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 4. 箭头函数</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>let add = (a, b) => a + b;</pre>
+      </div>
+    </div>
+
+    <!-- 5. 默认参数 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 5. 默认参数</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>function log(msg="hello") {
+  console.log(msg);
+}</pre>
+      </div>
+    </div>
+
+    <!-- 6. 扩展运算符和剩余参数 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 6. 扩展运算符和剩余参数</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>let arr1 = [1, 2];
+let arr2 = [...arr1, 3]; // [1,2,3]
+function sum(...nums) {
+  return nums.reduce((a, b) => a + b);
+}</pre>
+      </div>
+    </div>
+
+    <!-- 7. 对象属性简写 & 计算属性名 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 7. 对象属性简写 &amp; 计算属性名</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>let name = "Alice";
+let obj = {
+  name,
+  ['he' + 'llo']: 123
+};</pre>
+      </div>
+    </div>
+
+    <!-- 8. Promise -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 8. Promise 用于异步操作</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>let p = new Promise((resolve, reject) => {
+  setTimeout(() => resolve('ok'), 1000);
+});
+p.then(data => console.log(data));</pre>
+      </div>
+    </div>
+
+    <!-- 9. 类 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 9. 类（class）</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>class Person {
+  constructor(name) {
+    this.name = name;
+  }
+  say() {
+    console.log(this.name);
+  }
+}</pre>
+      </div>
+    </div>
+
+    <!-- 10. 模块化 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 10. 模块化（import / export）</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>// lib.js
+export const a = 1;
+
+// main.js
+import {a} from './lib.js'</pre>
+      </div>
+    </div>
+
+    <!-- 11. Symbol -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 11. Symbol</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>// 创建独一无二的值作为对象属性
+let s = Symbol('desc');
+let obj = {[s]: 123};</pre>
+      </div>
+    </div>
+
+    <!-- 12. Set 和 Map -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 12. Set 和 Map 数据结构</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>let set = new Set([1,2,3]);
+let map = new Map([['a',1], ['b',2]]);</pre>
+      </div>
+    </div>
+
+    <!-- 13. for...of -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 13. for...of 循环</h2>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>for (let item of [1,2,3]) {
+  console.log(item);
+}</pre>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+<script>
+// ========== Particle Background ==========
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 80;
+  const MAX_DIST = 120;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.5;
+      this.vy = (Math.random() - 0.5) * 0.5;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ========== Navigation Scroll ==========
+const nav = document.getElementById('nav');
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  if (nav) nav.classList.toggle('scrolled', window.scrollY > 50);
+  if (backTop) backTop.classList.toggle('show', window.scrollY > 500);
+});
+if (backTop) backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+
+</body>
+</html>
