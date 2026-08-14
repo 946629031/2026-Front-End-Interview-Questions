@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webpack 打包流程 - 八股文详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#es6">← 返回八股文合集</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#es6" class="back-link">← 返回八股文合集</a>
+    <h1>Webpack 打包流程</h1>
+    <p class="meta">三大阶段 · Compiler/Compilation/Tapable · Loader/Plugin · Module Graph</p>
+  </div>
+
+  <div class="answer-content">
+
+    <!-- 口述简短版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🗣️</span> 口述简短版</h2>
+      <div class="rhyme-box">
+        <div class="label">口述</div>
+        <p>Webpack 打包分为：<span class="highlight-green">初始化、编译、生成资源</span>三个大阶段。</p>
+        <p style="margin-top:0.5rem;"><strong>初始化</strong>：读取配置，实例化插件，创建 Compiler 对象。</p>
+        <p style="margin-top:0.3rem;"><strong>编译阶段</strong>：从入口文件出发，调用 loader 处理不同类型文件，解析 AST，收集依赖，递归构建模块依赖图。</p>
+        <p style="margin-top:0.3rem;"><strong>生成阶段</strong>：根据依赖图把模块组装成 chunk，再把 chunk 输出为 bundle 文件，写入磁盘。</p>
+        <p style="margin-top:0.5rem;">整个流程基于 <span class="highlight">Tapable 钩子</span>，插件通过钩子介入各个生命周期。</p>
+      </div>
+    </div>
+
+    <!-- 核心对象 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔧</span> Webpack 核心对象</h2>
+
+      <div class="code-block">
+        <span class="lang-label">三大核心对象</span>
+        <pre>Compiler
+  → webpack 的大管家，全局唯一
+  → 控制整个打包生命周期
+
+Compilation
+  → 一次编译过程
+  → 包含模块、chunk、资源
+  → watch 模式会多次生成
+
+Tapable
+  → 发布订阅
+  → 提供各种钩子
+  → 插件就是监听钩子做扩展</pre>
+      </div>
+    </div>
+
+    <!-- 完整打包 5 大步骤 -->
+    <div class="answer-section">
+      <h2><span class="icon">📘</span> 完整打包 5 大步骤（源码视角）</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">1. 初始化阶段（初始化 Compiler）</h3>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li>读取 <code>webpack.config.js</code> 配置文件，合并默认配置。</li>
+        <li>实例化所有插件，插件注册各个生命周期钩子。</li>
+        <li>创建 <span class="highlight">Compiler 实例</span>。</li>
+        <li>触发钩子：<code>environment</code>、<code>afterEnvironment</code>、<code>entryOption</code></li>
+      </ul>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">2. 开始编译，创建 Compilation 对象</h3>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li>调用 <code>compiler.run()</code> 启动编译，创建 Compilation 对象。</li>
+        <li>触发钩子：<code>beforeCompile</code> → <code>compile</code></li>
+      </ul>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">3. 模块编译 &amp; 构建依赖图（核心）</h3>
+      <p style="color: var(--text-secondary); margin-bottom:0.75rem;">从配置的 <code>entry</code> 入口文件开始：</p>
+
+      <div class="code-block">
+        <span class="lang-label">模块编译流程</span>
+        <pre>模块解析（Module Factory）
+  → 根据入口路径找到文件
+
+调用 Loader
+  → 匹配 rules，执行 loader 对源文件转换
+  → js/ts 交给 babel-loader
+  → css 交给 css-loader、style-loader
+  → 图片交给 file-loader
+  → loader 从右往左执行 ⚠️
+
+解析 AST
+  → 用 acorn 把 JS 代码转成抽象语法树
+  → 分析 import / require，收集依赖
+
+递归处理依赖
+  → 每一个 import 的文件，重复上面 2-3 步骤
+  → 所有模块处理完，生成完整模块依赖图（Module Graph）</pre>
+      </div>
+
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2; margin-top:1rem;">
+        <li>重要钩子：<code>normalModuleFactory</code>、<code>afterBuildModule</code></li>
+        <li>每个文件就是一个 <span class="highlight">Module</span>。</li>
+      </ul>
+
+      <div class="rhyme-box" style="margin-top:1rem;">
+        <div class="label">loader 和 plugin 区别</div>
+        <p><strong>loader</strong>：处理文件，转换源码；<br><strong>plugin</strong>：监听钩子，介入整个打包生命周期。</p>
+      </div>
+    </div>
+
+    <!-- 4. 模块组装 Chunk -->
+    <div class="answer-section">
+      <h2><span class="icon">🧩</span> 4. 模块组装 Chunk 生成</h2>
+      <p style="color: var(--text-secondary);">根据依赖图，结合入口、代码分割 <code>splitChunks</code> 规则，把多个 Module 组合成 <span class="highlight">Chunk</span>。</p>
+
+      <div class="code-block">
+        <span class="lang-label">Chunk 类型</span>
+        <pre>入口对应的 chunk    → main chunk
+splitChunks 分割出 → vendors chunk
+动态 import ()      → 异步 chunk</pre>
+      </div>
+
+      <p style="color: var(--text-secondary); margin-top:1rem;">钩子：<code>optimizeChunks</code>，这里做 chunk 优化、<span class="highlight-green">tree-shaking</span>（删除未引用代码）。</p>
+    </div>
+
+    <!-- 5. 输出资源 -->
+    <div class="answer-section">
+      <h2><span class="icon">💾</span> 5. 输出资源，写入文件系统（Emit）</h2>
+      <ol style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2.2;">
+        <li>Chunk 经过模板渲染，生成最终输出资源 <span class="highlight">Asset</span>。</li>
+        <li>触发 <code>emit</code> 钩子（很多插件在这里修改输出资源，如 <code>html-webpack-plugin</code>）。</li>
+        <li>webpack 通过文件系统把 bundle、css、图片写入输出目录 <code>output.path</code>。</li>
+        <li>钩子：<code>emit</code> → <code>afterEmit</code>，打包完成。</li>
+      </ol>
+    </div>
+
+    <!-- 简易流程图 -->
+    <div class="answer-section">
+      <h2><span class="icon">🗺️</span> 简易流程图</h2>
+      <div class="code-block">
+        <span class="lang-label">完整流程</span>
+        <pre>初始化配置 → Compiler 实例 → Compilation 编译对象 → 入口模块
+   ↓
+loader 转换文件 → AST 解析收集依赖 → 递归所有模块，生成依赖图
+   ↓
+模块合并为 Chunk → 优化（Tree-Shaking、splitChunks）
+   ↓
+生成 Asset 资源 → emit 输出磁盘</pre>
+      </div>
+    </div>
+
+    <!-- 关键概念 -->
+    <div class="answer-section">
+      <h2><span class="icon">💡</span> 关键概念区分</h2>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th style="width:20%">概念</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Module</strong></td>
+            <td>每一个被引入的文件</td>
+          </tr>
+          <tr>
+            <td><strong>Chunk</strong></td>
+            <td>多个模块打包后的代码块，入口、异步 import、splitChunks 都会产生 chunk</td>
+          </tr>
+          <tr>
+            <td><strong>Asset</strong></td>
+            <td>最终输出到磁盘的文件</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 高频面试追问 -->
+    <div class="answer-section">
+      <h2><span class="icon">❓</span> 高频面试追问</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">loader 和 plugin 区别？</h3>
+      <p style="color: var(--text-secondary); line-height:1.9;">
+        <strong>loader</strong> 负责转换文件，处理非 JS 资源；函数，输入源码输出源码。<br>
+        <strong>plugin</strong> 基于 Tapable 钩子，贯穿整个打包生命周期，做更复杂操作，生成 html、压缩、清理目录。
+      </p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">Tree-Shaking 生效条件？</h3>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li>使用 <span class="highlight">ES6 import/export</span> 模块，不能是 commonjs (require)</li>
+        <li>开启 <code>production</code> 模式</li>
+        <li><code>sideEffects</code> 配置</li>
+        <li>删除没有被引入的代码</li>
+      </ul>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">webpack 的 watch 模式原理？</h3>
+      <p style="color: var(--text-secondary); line-height:1.9;">
+        监听文件变化，文件改动重新触发一次编译，不用重启 webpack；会重新生成 <span class="highlight">Compilation 对象</span>，<span class="highlight-green">Compiler 复用</span>。
+      </p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">splitChunks 做什么？</h3>
+      <p style="color: var(--text-secondary); line-height:1.9;">
+        把公共第三方库、公共代码抽离成独立 chunk，浏览器缓存，<span class="highlight-green">不用每次业务更新重新加载第三方包</span>。
+      </p>
+    </div>
+
+  </div>
+</main>
+
+<button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+<script>
+// ========== Particle Background ==========
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 80;
+  const MAX_DIST = 120;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.5;
+      this.vy = (Math.random() - 0.5) * 0.5;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ========== Navigation Scroll ==========
+const nav = document.getElementById('nav');
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  if (nav) nav.classList.toggle('scrolled', window.scrollY > 50);
+  if (backTop) backTop.classList.toggle('show', window.scrollY > 500);
+});
+if (backTop) backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+
+</body>
+</html>
