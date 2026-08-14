@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>事件循环 (Event Loop) - 八股文详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#es6">← 返回八股文合集</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#es6" class="back-link">← 返回八股文合集</a>
+    <h1>事件循环 (Event Loop)</h1>
+    <p class="meta">高频考点 · 单线程 · 宏任务/微任务 · 浏览器 & Node 执行机制</p>
+  </div>
+
+  <div class="answer-content">
+
+    <!-- 口述简短版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎙️</span> 口述简短版（面试口头回答）</h2>
+      <div class="rhyme-box">
+        <div class="label">口述</div>
+        <p>JavaScript 是单线程语言，同一时间只能做一件事。为了解决异步不阻塞主线程，就有了事件循环 Event Loop。</p>
+        <p style="margin-top:0.75rem;">JS 将任务分为<span class="highlight">宏任务和微任务</span>。执行栈同步代码执行完之后，会先清空所有微任务队列，再去取一个宏任务执行；执行完这个宏任务，又清空全部微任务，再取下一个宏任务，如此循环。浏览器渲染会在一轮事件循环的合适时机执行。Node 的事件循环和浏览器不一样，有自己的 6 个阶段。</p>
+      </div>
+    </div>
+
+    <!-- 1. 背景 -->
+    <div class="answer-section">
+      <h2><span class="icon">📋</span> 1. 背景</h2>
+      <p style="color: var(--text-secondary);">
+        JS 是单线程，如果异步任务（定时器、网络请求）阻塞线程，页面就卡死。<br>
+        事件循环就是一套<span class="highlight">调度异步任务的运行机制</span>，让单线程可以处理异步。
+      </p>
+    </div>
+
+    <!-- 2. 浏览器事件循环核心组成 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔧</span> 2. 浏览器事件循环核心组成</h2>
+
+      <h3 style="margin: 1rem 0 0.75rem; color: var(--text-primary);">调用栈 Call Stack</h3>
+      <p style="color: var(--text-secondary);">同步代码在此执行，栈后进先出。<span class="highlight">栈空了才去处理任务队列</span>。</p>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">宏任务队列 Macrotask</h3>
+      <div class="code-block">
+        <span class="lang-label">宏任务</span>
+        <pre>包含：
+  script 整体代码
+  setTimeout
+  setInterval
+  setImmediate
+  I/O
+  UI 渲染交互</pre>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">微任务队列 Microtask</h3>
+      <div class="code-block">
+        <span class="lang-label">微任务</span>
+        <pre>包含：
+  Promise.then / catch / finally
+  MutationObserver
+  queueMicrotask()</pre>
+      </div>
+
+      <div class="rhyme-box" style="margin-top:1rem;">
+        <div class="label">注意</div>
+        <p>⚠️ <code>new Promise()</code> 里面的回调是<span class="highlight-red">同步执行</span>，<code>.then()</code> 才是微任务。</p>
+      </div>
+    </div>
+
+    <!-- 3. 执行顺序 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> 3. 浏览器事件循环执行顺序（重中之重，面试必考）</h2>
+
+      <div class="code-block">
+        <span class="lang-label">执行流程</span>
+        <pre>1. 执行调用栈中的同步代码
+2. 调用栈清空之后，把微任务队列里所有微任务
+   一次性全部执行完毕
+3. 浏览器有可能执行 UI 渲染（不一定每轮都渲染）
+4. 从宏任务队列取出一个宏任务执行
+5. 回到第二步，循环往复</pre>
+      </div>
+
+      <div class="rhyme-box" style="margin-top:1rem;">
+        <div class="label">口诀</div>
+        <p>同步优先，微任务全部清空，再执行一个宏任务。</p>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">示例代码，输出顺序</h3>
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>console.log('1');
+setTimeout(() => {
+  console.log('2');
+},0);
+Promise.resolve().then(()=>{
+  console.log('3')
+})
+console.log('4');
+// 输出顺序：1 → 4 → 3 → 2</pre>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">执行流程拆解</h3>
+      <ol style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li><code>console.log('1')</code> 同步执行</li>
+        <li><code>setTimeout</code> 回调丢进<span class="highlight">宏任务队列</span></li>
+        <li><code>.then</code> 回调丢进<span class="highlight">微任务队列</span></li>
+        <li><code>console.log('4')</code> 同步执行，调用栈清空</li>
+        <li>执行全部微任务 → 打印 <code>3</code></li>
+        <li>取 1 个宏任务执行 → 打印 <code>2</code></li>
+      </ol>
+    </div>
+
+    <!-- 4. Node.js 事件循环 -->
+    <div class="answer-section">
+      <h2><span class="icon">🟢</span> 4. Node.js 事件循环（加分项，区分浏览器）</h2>
+
+      <div class="code-block">
+        <span class="lang-label">Node 6 个阶段</span>
+        <pre>timers
+  → pending callbacks
+  → idle / prepare
+  → poll
+  → check
+  → close callbacks</pre>
+      </div>
+
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2; margin-top:1rem;">
+        <li>Node 中微任务执行时机：<span class="highlight">每完成一个阶段之后执行全部微任务</span>，不是等一个宏任务。</li>
+        <li><code>process.nextTick</code> 优先级<span class="highlight-red">高于 Promise.then</span>。</li>
+      </ul>
+
+      <div class="analogy-box" style="margin-top:1rem;">
+        <div class="label">提醒</div>
+        <p>面试官不问可以简单带一句，不要长篇大论。</p>
+      </div>
+    </div>
+
+    <!-- 高频追问 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 高频面试追问</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">setTimeout(fn, 0) 是立刻执行吗？</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">不是。0 只是<span class="highlight">尽快加入宏任务队列</span>；必须等同步代码、所有微任务全部完成后才会执行。</p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">微任务和宏任务的区别？</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">微任务优先级更高，栈空就全部跑完；每轮只取一个宏任务执行。<span class="highlight">微任务是在当前轮完成，宏任务开启下一轮</span>。</p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">Promise 构造函数是异步吗？</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 1rem;">不是，<code>new Promise(function(){...})</code> 内部是<span class="highlight-red">同步执行</span>；只有 <code>.then / .catch</code> 属于微任务。</p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">为什么不能把复杂逻辑写在微任务？</h3>
+      <p style="color: var(--text-secondary);">微任务会一次性全部执行，如果微任务大量堆积，会<span class="highlight-red">阻塞渲染，页面卡顿</span>。</p>
+    </div>
+
+    <!-- 常见考点 -->
+    <div class="answer-section">
+      <h2><span class="icon">💡</span> 常见考点速记</h2>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li><code>new Promise</code> 内部回调是同步，<code>.then</code> 才是微任务。</li>
+        <li><code>setTimeout(fn, 0)</code> 不是立即执行，需要等待同步和微任务完成。</li>
+        <li>大量微任务堆积会阻塞页面渲染。</li>
+      </ul>
+    </div>
+
+  </div>
+</main>
+
+<button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+<script>
+// ========== Particle Background ==========
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 80;
+  const MAX_DIST = 120;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.5;
+      this.vy = (Math.random() - 0.5) * 0.5;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ========== Navigation Scroll ==========
+const nav = document.getElementById('nav');
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  if (nav) nav.classList.toggle('scrolled', window.scrollY > 50);
+  if (backTop) backTop.classList.toggle('show', window.scrollY > 500);
+});
+if (backTop) backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+
+</body>
+</html>
