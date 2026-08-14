@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>React 核心原理与 Hooks - 八股文详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#es6">← 返回八股文合集</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#es6" class="back-link">← 返回八股文合集</a>
+    <h1>React 核心原理与 Hooks</h1>
+    <p class="meta">setState · 虚拟DOM/Diff/Fiber · Hooks · 单向数据流 · Redux/Context</p>
+  </div>
+
+  <div class="answer-content">
+
+    <!-- 整体特点 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎯</span> React 面试整体特点</h2>
+      <div class="rhyme-box">
+        <div class="label">对比</div>
+        <p><span class="highlight-green">Vue 核心考点</span>：响应式、Object.defineProperty/Proxy、依赖收集</p>
+        <p style="margin-top:0.5rem;"><span class="highlight-green">React 核心考点</span>：状态不可变、虚拟 DOM + Fiber 架构、单向数据流、Hooks 规则、Reconciler 协调</p>
+      </div>
+      <p style="color: var(--text-secondary); margin-top:1rem;">React 没有响应式劫持，是<span class="highlight">状态驱动</span>，setState 触发重新渲染。</p>
+    </div>
+
+    <!-- 一、基础高频题 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 一、基础高频题</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">1. setState 是同步还是异步？（必考题）</h3>
+      <div class="rhyme-box">
+        <div class="label">口述</div>
+        <p>setState 在合成事件、生命周期中是<span class="highlight">异步批量更新</span>；在原生事件、setTimeout、Promise 里面是同步执行。<br>React18 之后，统一开启<span class="highlight-green">自动批处理</span>，不管定时器、原生事件，全部批量；想要立即拿到最新值，使用 setState 回调函数。</p>
+      </div>
+
+      <div class="code-block">
+        <span class="lang-label">JavaScript</span>
+        <pre>// 回调可以拿到最新 state
+this.setState(prev => ({ count: prev.count + 1 }), ()=>{
+  console.log(this.state.count)
+})</pre>
+      </div>
+      <p style="color: var(--text-secondary); margin-top:0.75rem;">追问：为什么要批量更新？<span class="highlight">减少 render 渲染次数，提升性能</span>。</p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">2. React 单向数据流是什么？</h3>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li>父组件通过 props 传给子组件；子组件<span class="highlight-red">不能修改 props</span>。</li>
+        <li>数据只能从上往下流；子要修改父状态，父传回调函数给子调用。</li>
+        <li>和 Vue 双向绑定对比：React 没有 v-model，没有双向绑定，全部单向；实现双向需要自己 value + onChange。</li>
+      </ul>
+      <div class="code-block">
+        <span class="lang-label">JSX</span>
+        <pre>&lt;input value={msg} onChange={e=> setMsg(e.target.value)} /&gt;</pre>
+      </div>
+    </div>
+
+    <!-- 二、源码向核心题 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 二、源码向核心题（对标 Vue 响应式原理）</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">3. 虚拟 DOM 和 Diff 算法，Fiber 架构做了什么？</h3>
+      <p style="color: var(--text-secondary); margin-bottom:0.75rem;"><span class="highlight">虚拟 DOM</span>：JS 对象描述 DOM 结构，真实 DOM 的内存映射；状态变化生成新虚拟 DOM，对比新旧差异，只更新变化 DOM。</p>
+
+      <div class="code-block">
+        <span class="lang-label">Diff 策略（同层比较）</span>
+        <pre>1. 同层级对比，不跨层级移动 DOM
+2. key：唯一标识，帮助 diff 识别节点
+   ⚠️ 不要用 index 当 key
+3. 先比较节点类型，类型不同直接销毁重建</pre>
+      </div>
+
+      <p style="color: var(--text-secondary); margin-top:1rem;"><span class="highlight-green">Fiber（React16+）</span></p>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li>旧 diff：递归整棵树，同步不可中断，DOM 树大就阻塞主线程，页面卡顿。</li>
+        <li>Fiber 把递归改成<span class="highlight">可中断的链表遍历</span>，把大任务拆成小切片；浏览器空闲就执行，有高优先级事件（输入、点击）就暂停，等空闲继续。实现时间切片。</li>
+      </ul>
+
+      <div class="code-block">
+        <span class="lang-label">两大阶段</span>
+        <pre>render 阶段（可中断）
+  → Reconciler 协调，生成 Fiber 树
+  → 计算 diff 差异，不操作真实 DOM
+
+commit 阶段（不可中断）
+  → 一次性执行 DOM 增删改
+  → 执行生命周期</pre>
+      </div>
+      <p style="color: var(--text-secondary); margin-top:0.75rem;">追问：Fiber 的数据结构是<span class="highlight">链表</span>，<code>return</code>、<code>child</code>、<code>sibling</code>。</p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">4. React 渲染流程（完整管线）</h3>
+      <div class="code-block">
+        <span class="lang-label">渲染管线</span>
+        <pre>1. 触发更新：setState / useState / props 改变 → 生成更新任务
+2. render 阶段：Fiber 协调，diff，构建副作用链表
+3. commit 阶段：执行真实 DOM 操作，执行 effect、生命周期
+4. 浏览器渲染绘制到屏幕</pre>
+      </div>
+    </div>
+
+    <!-- 三、Hooks 系列 -->
+    <div class="answer-section">
+      <h2><span class="icon">🪝</span> 三、Hooks 系列（面试重点，必问）</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">5. useState / useEffect 原理，Hooks 为什么不能写在 if、for？</h3>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li><code>useState</code>：Hooks 以<span class="highlight">链表顺序存储</span>，靠调用顺序定位状态。每次组件函数执行，Hooks 按顺序依次执行；如果写在 if 条件，执行顺序变化，状态错乱。</li>
+        <li>✅ 规则：只能在顶层调用，不能条件、循环内部调用 hooks。</li>
+        <li><code>useEffect</code>：副作用，替代 class 生命周期 <code>componentDidMount</code>、<code>didUpdate</code>、<code>willUnmount</code>。</li>
+        <li>依赖数组：控制什么时候执行 effect；依赖必须包含用到的 state、props。effect 是<span class="highlight">异步</span>，DOM 绘制完成之后执行。</li>
+      </ul>
+      <div class="code-block">
+        <span class="lang-label">JSX</span>
+        <pre>// 空依赖数组：仅挂载执行，卸载执行清理函数
+useEffect(()=>{
+  const timer = setInterval()
+  return ()=> clearInterval(timer) // 清理函数
+}, [])</pre>
+      </div>
+
+      <div class="rhyme-box" style="margin-top:1rem;">
+        <div class="label">高频追问</div>
+        <p><span class="highlight">useLayoutEffect</span>：commit 阶段 DOM 变更完成，<span class="highlight-green">浏览器绘制之前</span>执行，同步；适合修改 DOM、样式，避免闪烁。<br><span class="highlight">useEffect</span>：浏览器绘制完成后<span class="highlight-green">异步</span>执行。</p>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">6. useRef / useMemo / useCallback</h3>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li><code>useRef</code>：保存可变对象，<code>.current</code>；ref 值变化<span class="highlight-red">不会触发组件重渲染</span>；可以获取 DOM。</li>
+        <li><code>useMemo(()=&gt;计算值, [deps])</code>：缓存计算结果，依赖不变，避免重复计算。</li>
+        <li><code>useCallback(fn, [deps])</code>：缓存函数引用，传递给子组件，配合 <code>React.memo</code> 避免子组件不必要渲染。</li>
+        <li><code>React.memo</code>：对 props 做浅比较，props 不变阻止函数组件重渲染，相当于 class 组件的 <code>PureComponent</code>。</li>
+      </ul>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">7. class 组件和 Function 组件区别</h3>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li>class：实例，this；生命周期；state 是对象。</li>
+        <li>函数组件：无实例，就是普通函数；用 hooks 管理状态；每次渲染函数全部重新执行。</li>
+        <li>函数组件每一次渲染都有一份独立的<span class="highlight">闭包快照</span>。（经典考点：hooks 闭包陷阱）</li>
+      </ul>
+
+      <div class="code-block">
+        <span class="lang-label">闭包陷阱示例</span>
+        <pre>const [count, setCount] = useState(0)
+useEffect(()=>{
+  setInterval(()=>{
+    console.log(count) // 永远打印0，捕获闭包当时count的值
+  },1000)
+},[])</pre>
+      </div>
+    </div>
+
+    <!-- 四、状态管理 -->
+    <div class="answer-section">
+      <h2><span class="icon">🗃️</span> 四、状态管理</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">8. Redux 核心原理</h3>
+      <div class="code-block">
+        <span class="lang-label">单向数据流</span>
+        <pre>action → reducer → store → 组件</pre>
+      </div>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2; margin-top:0.75rem;">
+        <li>store 唯一；reducer 必须纯函数；不能直接修改 state，返回<span class="highlight">全新 state</span>。</li>
+        <li>中间件：<code>redux-thunk</code> 处理异步；<code>redux-saga</code>。</li>
+        <li>现代：更多问 <code>useReducer</code>、<code>Context + useReducer</code>、<code>Zustand</code>。</li>
+      </ul>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">9. Context 有什么问题？</h3>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li>Context value 变化，所有消费组件<span class="highlight-red">全部重渲染</span>，即使子组件没用到变化的字段。</li>
+        <li>优化：拆分 Context、状态拆分、配合 <code>useMemo</code> 缓存 value。</li>
+      </ul>
+    </div>
+
+    <!-- 高频追问清单 -->
+    <div class="answer-section">
+      <h2><span class="icon">❓</span> React 高频追问清单（面试官连环问）</h2>
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li><span class="highlight">key 为什么不要用 index？</span><br>index 做 key，数组增删，会导致 diff 错误复用 DOM，状态错乱。</li>
+        <li><span class="highlight">React.memo、useMemo、useCallback 三者区别？</span></li>
+        <li><span class="highlight">什么是合成事件？React 事件和原生事件区别？</span><br>React17 事件不再挂载 document，挂载到根 DOM 节点；事件对象是合成对象，会被池化。</li>
+        <li><span class="highlight">什么是高优先级任务？Fiber 怎么实现优先级调度？</span>（Scheduler）</li>
+        <li><span class="highlight">React18 并发特性</span>，自动批处理、transition、Suspense。</li>
+      </ul>
+    </div>
+
+  </div>
+</main>
+
+<button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+<script>
+// ========== Particle Background ==========
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 80;
+  const MAX_DIST = 120;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.5;
+      this.vy = (Math.random() - 0.5) * 0.5;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ========== Navigation Scroll ==========
+const nav = document.getElementById('nav');
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  if (nav) nav.classList.toggle('scrolled', window.scrollY > 50);
+  if (backTop) backTop.classList.toggle('show', window.scrollY > 500);
+});
+if (backTop) backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+
+</body>
+</html>
