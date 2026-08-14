@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keep-alive 缓存原理 - 八股文详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#es6">← 返回八股文合集</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#es6" class="back-link">← 返回八股文合集</a>
+    <h1>Keep-alive 缓存原理</h1>
+    <p class="meta">Vue 内置抽象组件 · LRU 缓存策略 · activated/deactivated · 源码原理</p>
+  </div>
+
+  <div class="answer-content">
+
+    <!-- 口述简短版 -->
+    <div class="answer-section">
+      <h2><span class="icon">🗣️</span> 口述简短版（面试回答）</h2>
+      <div class="rhyme-box">
+        <div class="label">口述</div>
+        <p>Keep-alive 是 Vue 内置<span class="highlight">抽象组件</span>，用于缓存组件实例，组件不会被销毁。组件切换时不会走 mounted、unmounted，而是触发 <span class="highlight-green">activated、deactivated</span> 这两个独有的生命周期钩子。</p>
+        <p style="margin-top:0.75rem;">它内部用 <span class="highlight">LRU 缓存淘汰策略</span>，通过 include/exclude/max 控制缓存；缓存 VNode 和组件实例，避免重复创建、销毁组件，提升页面切换性能。</p>
+      </div>
+    </div>
+
+    <!-- 1. 基础作用 -->
+    <div class="answer-section">
+      <h2><span class="icon">📘</span> 1. 基础作用</h2>
+      <p style="color: var(--text-secondary); line-height:1.8;">
+        <code>&lt;Keep-alive&gt;</code> 是<span class="highlight">抽象组件</span>：本身不会生成真实 DOM，只做组件缓存逻辑。<br>
+        包裹动态组件 <code>&lt;component :is="xxx"&gt;</code> 或者路由 <code>&lt;router-view/&gt;</code>。<br>
+        组件切走时不执行销毁，组件实例、DOM、状态全部保留；再次切回来直接复用实例，不用重新创建渲染。
+      </p>
+      <div class="code-block">
+        <span class="lang-label">Vue</span>
+        <pre>&lt;!-- 缓存路由组件 --&gt;
+&lt;keep-alive&gt;
+  &lt;router-view /&gt;
+&lt;/keep-alive&gt;
+
+&lt;!-- 缓存指定组件 --&gt;
+&lt;keep-alive include="User,Order" max="5"&gt;
+  &lt;component :is="currentComp"&gt;&lt;/component&gt;
+&lt;/keep-alive&gt;</pre>
+      </div>
+    </div>
+
+    <!-- 2. 属性 -->
+    <div class="answer-section">
+      <h2><span class="icon">⚙️</span> 2. 属性</h2>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th style="width:25%">属性</th>
+            <th>作用</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>include</code></td>
+            <td>字符串 / 正则，只有匹配的组件名才缓存</td>
+          </tr>
+          <tr>
+            <td><code>exclude</code></td>
+            <td>匹配的组件不缓存，优先级高于 include</td>
+          </tr>
+          <tr>
+            <td><code>max</code></td>
+            <td>最大缓存实例数量，超出执行 LRU 淘汰</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="rhyme-box" style="margin-top:1rem;">
+        <div class="label">注意</div>
+        <p>⚠️ 匹配依据是组件的 <span class="highlight-red">name 选项</span>，不是路由 name！</p>
+      </div>
+    </div>
+
+    <!-- 3. 专属生命周期钩子 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔄</span> 3. 专属生命周期钩子</h2>
+      <p style="color: var(--text-secondary); margin-bottom:1rem;">只有被 keep-alive 缓存的组件才有：</p>
+
+      <ul style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li><code>activated</code>：组件被激活（显示）时触发，<span class="highlight-green">每次进入都会执行</span>，替代部分 mounted 逻辑</li>
+        <li><code>deactivated</code>：组件失活（隐藏切走）时触发，替代部分 unmounted 销毁逻辑</li>
+      </ul>
+
+      <div class="rhyme-box" style="margin-top:1rem;">
+        <div class="label">注意</div>
+        <p><code>mounted</code> 只会在组件第一次创建执行<span class="highlight">一次</span>，后续切回来不会再触发；<br>
+        <code>beforeUnmount / unmounted</code> 缓存状态下不会执行；组件真正销毁才触发。</p>
+      </div>
+    </div>
+
+    <!-- 4. 源码层面原理 -->
+    <div class="answer-section">
+      <h2><span class="icon">🔬</span> 4. 源码层面原理（核心）</h2>
+      <p style="color: var(--text-secondary); margin-bottom:1rem;">Keep-alive 内部维护<span class="highlight">两个容器</span>：</p>
+
+      <div class="code-block">
+        <span class="lang-label">内部数据结构</span>
+        <pre>cache：对象
+  → key 是组件 VNode 的 key
+  → value 缓存 VNode 实例
+
+keys：数组
+  → 记录缓存顺序，用于 LRU 淘汰</pre>
+      </div>
+
+      <h3 style="margin: 1.5rem 0 0.75rem; color: var(--text-primary);">渲染流程</h3>
+      <ol style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2;">
+        <li>获取到子组件的 VNode；</li>
+        <li>判断是否命中 include/exclude，不需要缓存就直接返回 VNode 正常渲染；</li>
+        <li>如果缓存 cache 中已经存在该组件 VNode：直接取出缓存 VNode，把 VNode 上 <code>componentInstance</code> 组件实例拿来复用，不再新建组件；更新 LRU 访问顺序；</li>
+        <li>如果没有缓存：把 VNode 存入 cache，key 加入 keys 数组；</li>
+        <li>如果缓存数量超过 max，执行 <span class="highlight-red">LRU 最近最少使用淘汰</span>：把数组头部最久没使用的缓存删除。</li>
+      </ol>
+
+      <div class="rhyme-box" style="margin-top:1rem;">
+        <div class="label">LRU 逻辑</div>
+        <p>每次访问缓存组件，把对应的 key 挪到数组<span class="highlight-green">末尾</span>；当超出 max 上限，删除数组<span class="highlight-red">头部</span>（最久未访问）的缓存。</p>
+      </div>
+
+      <div class="code-block">
+        <span class="lang-label">组件切换流程</span>
+        <pre>组件切走时：
+  → 不会销毁组件实例，只是触发 deactivated
+  → 组件实例留在内存
+
+再次显示：
+  → 直接读取缓存的 VNode 和组件实例
+  → 触发 activated</pre>
+      </div>
+
+      <div class="analogy-box" style="margin-top:1rem;">
+        <div class="label">版本说明</div>
+        <p>Vue2 和 Vue3 的 Keep-alive 大体逻辑一致，Vue3 对 key 生成逻辑做了优化。</p>
+      </div>
+    </div>
+
+    <!-- 5. 使用坑点 -->
+    <div class="answer-section">
+      <h2><span class="icon">⚠️</span> 5. 使用坑点（面试高频追问）</h2>
+
+      <ol style="color: var(--text-secondary); padding-left: 1.5rem; line-height: 2.2;">
+        <li><span class="highlight">mounted 只执行一次</span>，页面刷新、数据请求不要写在 mounted，要写在 <code>activated</code>；</li>
+        <li>路由复用组件，离开不会执行卸载钩子，<span class="highlight-red">定时器、事件监听要在 deactivated 里面清除</span>，否则内存泄漏；</li>
+        <li><code>max</code> 属性一定要设置，避免无限制缓存大量组件造成<span class="highlight-red">内存暴涨</span>；</li>
+        <li>include/exclude 匹配的是<span class="highlight">组件 name</span>，不是路由 name，组件忘记写 name 会导致缓存失效；</li>
+        <li>结合 <code>&lt;router-view&gt;</code> 缓存：如果不同路由复用同一个组件，要给路由 view 设置<span class="highlight">不同 key</span>，否则缓存错乱。</li>
+      </ol>
+    </div>
+
+  </div>
+</main>
+
+<button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+<script>
+// ========== Particle Background ==========
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 80;
+  const MAX_DIST = 120;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.5;
+      this.vy = (Math.random() - 0.5) * 0.5;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ========== Navigation Scroll ==========
+const nav = document.getElementById('nav');
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  if (nav) nav.classList.toggle('scrolled', window.scrollY > 50);
+  if (backTop) backTop.classList.toggle('show', window.scrollY > 500);
+});
+if (backTop) backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+
+</body>
+</html>
