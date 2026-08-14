@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vue2 / Vue3 / React 核心原理对比 - 八股文详解</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="../index.html" class="nav-logo">⚡ FE Interview 2026</a>
+    <ul class="nav-links">
+      <li><a href="../index.html#es6">← 返回八股文合集</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="answer-header">
+    <a href="../index.html#es6" class="back-link">← 返回八股文合集</a>
+    <h1>Vue2 / Vue3 / React 核心原理 超全对比表</h1>
+    <p class="meta">13 维度全方位对比 · 面试必背 · 终极总结</p>
+  </div>
+
+  <div class="answer-content">
+
+    <!-- 对比表 -->
+    <div class="answer-section">
+      <h2><span class="icon">📊</span> 超全对比表（13 维度）</h2>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th style="width:18%">对比维度</th>
+            <th style="width:28%">Vue2</th>
+            <th style="width:28%">Vue3</th>
+            <th style="width:26%">React (16+/18)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>响应式原理</strong></td>
+            <td><code>Object.defineProperty</code> 劫持<strong>单个属性</strong> get/set</td>
+            <td><code>Proxy + Reflect</code> 劫持<strong>整个对象</strong></td>
+            <td><strong>无响应式劫持</strong>，完全靠 setState/useState 触发重渲染</td>
+          </tr>
+          <tr>
+            <td><strong>监听能力</strong></td>
+            <td>❌ 无法监听：<br>1. 对象新增/删除属性<br>2. 数组下标、length<br>需 <code>$set / $delete</code></td>
+            <td>✅ 全部支持：新增、删除、数组下标、length</td>
+            <td>无监听概念<br>数据不可变，手动更新状态</td>
+          </tr>
+          <tr>
+            <td><strong>数组处理</strong></td>
+            <td>重写 7 个变异数组方法 push/pop/splice...</td>
+            <td>Proxy 原生监听数组变化</td>
+            <td>数据不可变，必须返回新数组</td>
+          </tr>
+          <tr>
+            <td><strong>基础类型响应</strong></td>
+            <td>只能监听对象，基础类型无法单独监听</td>
+            <td><code>ref</code> 专门处理基础类型</td>
+            <td>useState 天然支持所有类型</td>
+          </tr>
+          <tr>
+            <td><strong>依赖收集机制</strong></td>
+            <td>Dep + Watcher 发布订阅<br>读取触发 get 收集依赖<br>修改触发 set 更新</td>
+            <td>track 收集依赖<br>trigger 触发更新<br>effect 副作用</td>
+            <td>无依赖收集<br>状态变 = 组件重渲染</td>
+          </tr>
+          <tr>
+            <td><strong>更新机制</strong></td>
+            <td><strong>精准更新</strong><br>数据变 → 只更新对应视图</td>
+            <td><strong>精准更新</strong><br>基于 Proxy 精准响应</td>
+            <td><strong>自上而下全量 diff</strong><br>状态变 → 组件整棵子树重新 diff</td>
+          </tr>
+          <tr>
+            <td><strong>Dom Diff</strong></td>
+            <td>经典 diff，双指针比对<br>无 Fiber、不可中断</td>
+            <td>优化版快速 diff<br>最长递增子序列</td>
+            <td><strong>Fiber Diff</strong><br>时间切片、可中断、可优先级调度</td>
+          </tr>
+          <tr>
+            <td><strong>编程思想</strong></td>
+            <td>数据可变、双向绑定友好</td>
+            <td>数据可变、组合式 API</td>
+            <td><strong>数据不可变</strong>、单向数据流</td>
+          </tr>
+          <tr>
+            <td><strong>双向绑定</strong></td>
+            <td>内置 v-model 语法糖</td>
+            <td>内置 v-model（支持多 v-model）</td>
+            <td>无原生双向绑定<br>手动 value + onChange 模拟</td>
+          </tr>
+          <tr>
+            <td><strong>API 风格</strong></td>
+            <td>选项式 API Options</td>
+            <td>组合式 API Composition</td>
+            <td>函数式组件 + Hooks</td>
+          </tr>
+          <tr>
+            <td><strong>渲染阻塞</strong></td>
+            <td>大列表会卡（无时间切片）</td>
+            <td>同 Vue2，无 Fiber 调度</td>
+            <td>Fiber 时间切片<br>超大页面不卡顿</td>
+          </tr>
+          <tr>
+            <td><strong>性能核心优势</strong></td>
+            <td>更新精准、diff 开销小</td>
+            <td>惰性代理、无需递归遍历</td>
+            <td>可中断渲染、优先级调度、并发更新</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 一句话区分口诀 -->
+    <div class="answer-section">
+      <h2><span class="icon">🎤</span> 一句话区分（面试万能口诀）</h2>
+      <div class="rhyme-box">
+        <div class="label">口诀</div>
+        <p><strong>Vue2</strong>：属性劫持响应式，精准更新，但有监听缺陷，diff 同步不可中断。</p>
+        <p style="margin-top:0.5rem;"><strong>Vue3</strong>：Proxy 全量监听，解决 Vue2 所有缺陷，惰性代理性能更强。</p>
+        <p style="margin-top:0.5rem;"><strong>React</strong>：无响应式、不可变数据，靠状态驱动渲染，Fiber 可中断调度，性能上限更高。</p>
+      </div>
+    </div>
+
+    <!-- 3个核心差异追问 -->
+    <div class="answer-section">
+      <h2><span class="icon">❓</span> 面试官最爱追问的 3 个核心差异</h2>
+
+      <h3 style="margin: 1rem 0 0.5rem; color: var(--text-primary);">1. 为什么 Vue 更新比 React 精准？</h3>
+      <p style="color: var(--text-secondary); line-height:1.8;">
+        Vue 拥有<span class="highlight">依赖收集</span>，知道哪个视图依赖哪个数据，数据变只更新对应节点；<br>
+        React 没有依赖收集，只要状态变，整棵子树重新 diff，靠 memo、useMemo 优化。
+      </p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">2. 为什么 React 要有 Fiber，Vue 不需要？</h3>
+      <p style="color: var(--text-secondary); line-height:1.8;">
+        Vue 更新粒度极细，单点更新、DOM 操作少，不会卡顿；<br>
+        React 一次更新整树 diff，耗时高，所以需要<span class="highlight-green">时间切片、可中断</span>的 Fiber 架构。
+      </p>
+
+      <h3 style="margin: 1.5rem 0 0.5rem; color: var(--text-primary);">3. 响应式 vs 状态驱动 本质区别</h3>
+      <div class="code-block">
+        <span class="lang-label">本质区别</span>
+        <pre>Vue：   数据变 → 自动更新视图   （被动更新）
+React： 手动改状态 → 触发视图更新 （主动驱动）</pre>
+      </div>
+    </div>
+
+    <!-- 高频面试总结 -->
+    <div class="answer-section">
+      <h2><span class="icon">📌</span> 高频面试总结（可直接背诵）</h2>
+      <div class="rhyme-box">
+        <div class="label">总结</div>
+        <p style="line-height:1.9;">
+          Vue2 基于 <code>defineProperty</code> 劫持属性实现响应式，存在数组、新增属性无法监听的问题；Vue3 升级为 <code>Proxy</code> 代理整个对象，支持全量监听且惰性代理性能更好。两者都是<span class="highlight">依赖收集 + 精准更新</span>。
+        </p>
+        <p style="margin-top:0.75rem; line-height:1.9;">
+          React 没有响应式机制，遵循单向数据流、数据不可变，通过 <code>useState/setState</code> 触发组件重渲染。依靠 <span class="highlight-green">Fiber 架构</span>实现可中断渲染和优先级调度，适合大型复杂项目。
+        </p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+<script>
+// ========== Particle Background ==========
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+  const PARTICLE_COUNT = 80;
+  const MAX_DIST = 120;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.5;
+      this.vy = (Math.random() - 0.5) * 0.5;
+      this.r = Math.random() * 1.5 + 0.5;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w) this.vx *= -1;
+      if (this.y < 0 || this.y > h) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / MAX_DIST)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ========== Navigation Scroll ==========
+const nav = document.getElementById('nav');
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  if (nav) nav.classList.toggle('scrolled', window.scrollY > 50);
+  if (backTop) backTop.classList.toggle('show', window.scrollY > 500);
+});
+if (backTop) backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+
+</body>
+</html>
